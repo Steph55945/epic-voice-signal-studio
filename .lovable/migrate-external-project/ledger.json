@@ -6,15 +6,15 @@
       "capability": "code",
       "source": "Epic Yo TanStack Start app + gpu-worker/ + GitHub workflow",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "copy app source into project"
+      "status": "verified",
+      "next_action": "none - app, gpu-worker and workflow copied unchanged"
     },
     {
       "capability": "schema",
       "source": "drizzle/migrations 0000-0004",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "apply drizzle migrations 0000-0006 to this project's Cloud"
+      "status": "verified",
+      "next_action": "none - migrations 0000-0006 applied unchanged; 5 packages and 2 settings seeded"
     },
     {
       "capability": "records",
@@ -42,7 +42,7 @@
       "source": "private buckets gpu-inputs / gpu-outputs",
       "outcome": "migrate",
       "status": "pending",
-      "next_action": "create private buckets gpu-inputs/gpu-outputs; export existing files from source if any"
+      "next_action": "private buckets gpu-inputs/gpu-outputs created; export existing files from source if any"
     },
     {
       "capability": "external_providers",
@@ -55,8 +55,8 @@
       "capability": "public_endpoints",
       "source": "/api/public/paystack-webhook, runpod-webhook, gpu-stream-usage",
       "outcome": "preserve",
-      "status": "pending",
-      "next_action": "copy routes unchanged"
+      "status": "verified",
+      "next_action": "none - routes copied unchanged"
     },
     {
       "capability": "callbacks_webhooks",
@@ -90,8 +90,8 @@
       "capability": "verification",
       "source": "build, tests, routes",
       "outcome": "verify",
-      "status": "pending",
-      "next_action": "build, tests, page checks"
+      "status": "verified",
+      "next_action": "none - build OK, 109 tests pass, all pages load on phone, signed-in test account sees 0 balance and 5 packages"
     }
   ]
 }

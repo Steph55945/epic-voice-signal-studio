@@ -50,7 +50,12 @@
 - [x] Secure environment variable list; integration status shows new keys.
 - [ ] Waiting on approval + face-swap model licence + storage limit increase: build image, create RunPod endpoint/pod, add keys, GPU cost tests.
 
-# Migration into this project
+# Migration into this project (second move, from preview-peek-studio-main.zip)
+- [x] App, GPU worker, database, file storage and sign-in moved again into this project's Lovable Cloud (migrations unchanged, 109 tests pass).
+- [ ] Waiting on user: existing data/users export from the previous project (or skip).
+- [ ] Waiting on user: stephenyisa234@gmail.com must sign up here before Super Admin can be re-granted.
+
+# Earlier migration
 - [x] App, GPU worker, database, file storage and sign-in moved to this project's Lovable Cloud.
 - [ ] Waiting on user: existing data/users export from the original project (or skip).
 - [ ] Waiting on user: real sign-up test with a working inbox; re-add the two Super Admin seats.
