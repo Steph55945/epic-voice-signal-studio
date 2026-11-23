@@ -1,0 +1,1 @@
+comment on table public.app_settings is 'Feature flags for payments and GPU processing.';

@@ -10,33 +10,213 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as EffectsRouteImport } from './routes/effects'
+import { Route as ObsGuideRouteImport } from './routes/obs-guide'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as StreamingRouteImport } from './routes/streaming'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedPaymentStatusRouteImport } from './routes/_authenticated/payment-status'
+import { Route as VoicesIndexRouteImport } from './routes/voices.index'
+import { Route as VoicesVoiceIdRouteImport } from './routes/voices.$voiceId'
+import { Route as ApiPublicGpuStreamUsageRouteImport } from './routes/api/public/gpu-stream-usage'
+import { Route as ApiPublicPaystackWebhookRouteImport } from './routes/api/public/paystack-webhook'
+import { Route as ApiPublicRunpodWebhookRouteImport } from './routes/api/public/runpod-webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EffectsRoute = EffectsRouteImport.update({
+  id: '/effects',
+  path: '/effects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ObsGuideRoute = ObsGuideRouteImport.update({
+  id: '/obs-guide',
+  path: '/obs-guide',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StreamingRoute = StreamingRouteImport.update({
+  id: '/streaming',
+  path: '/streaming',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedPaymentStatusRoute =
+  AuthenticatedPaymentStatusRouteImport.update({
+    id: '/payment-status',
+    path: '/payment-status',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const VoicesIndexRoute = VoicesIndexRouteImport.update({
+  id: '/voices/',
+  path: '/voices/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VoicesVoiceIdRoute = VoicesVoiceIdRouteImport.update({
+  id: '/voices/$voiceId',
+  path: '/voices/$voiceId',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicGpuStreamUsageRoute = ApiPublicGpuStreamUsageRouteImport.update({
+  id: '/api/public/gpu-stream-usage',
+  path: '/api/public/gpu-stream-usage',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicPaystackWebhookRoute =
+  ApiPublicPaystackWebhookRouteImport.update({
+    id: '/api/public/paystack-webhook',
+    path: '/api/public/paystack-webhook',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicRunpodWebhookRoute = ApiPublicRunpodWebhookRouteImport.update({
+  id: '/api/public/runpod-webhook',
+  path: '/api/public/runpod-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/effects': typeof EffectsRoute
+  '/obs-guide': typeof ObsGuideRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/streaming': typeof StreamingRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/payment-status': typeof AuthenticatedPaymentStatusRoute
+  '/voices/$voiceId': typeof VoicesVoiceIdRoute
+  '/voices/': typeof VoicesIndexRoute
+  '/api/public/gpu-stream-usage': typeof ApiPublicGpuStreamUsageRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/runpod-webhook': typeof ApiPublicRunpodWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/auth': typeof AuthRoute
+  '/effects': typeof EffectsRoute
+  '/obs-guide': typeof ObsGuideRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/streaming': typeof StreamingRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/payment-status': typeof AuthenticatedPaymentStatusRoute
+  '/voices/$voiceId': typeof VoicesVoiceIdRoute
+  '/voices': typeof VoicesIndexRoute
+  '/api/public/gpu-stream-usage': typeof ApiPublicGpuStreamUsageRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/runpod-webhook': typeof ApiPublicRunpodWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/effects': typeof EffectsRoute
+  '/obs-guide': typeof ObsGuideRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/streaming': typeof StreamingRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/payment-status': typeof AuthenticatedPaymentStatusRoute
+  '/voices/$voiceId': typeof VoicesVoiceIdRoute
+  '/voices/': typeof VoicesIndexRoute
+  '/api/public/gpu-stream-usage': typeof ApiPublicGpuStreamUsageRoute
+  '/api/public/paystack-webhook': typeof ApiPublicPaystackWebhookRoute
+  '/api/public/runpod-webhook': typeof ApiPublicRunpodWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/auth'
+    | '/effects'
+    | '/obs-guide'
+    | '/reset-password'
+    | '/streaming'
+    | '/account'
+    | '/admin'
+    | '/payment-status'
+    | '/voices/$voiceId'
+    | '/voices/'
+    | '/api/public/gpu-stream-usage'
+    | '/api/public/paystack-webhook'
+    | '/api/public/runpod-webhook'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/auth'
+    | '/effects'
+    | '/obs-guide'
+    | '/reset-password'
+    | '/streaming'
+    | '/account'
+    | '/admin'
+    | '/payment-status'
+    | '/voices/$voiceId'
+    | '/voices'
+    | '/api/public/gpu-stream-usage'
+    | '/api/public/paystack-webhook'
+    | '/api/public/runpod-webhook'
+  id:
+    | '__root__'
+    | '/'
+    | '/_authenticated'
+    | '/auth'
+    | '/effects'
+    | '/obs-guide'
+    | '/reset-password'
+    | '/streaming'
+    | '/_authenticated/account'
+    | '/_authenticated/admin'
+    | '/_authenticated/payment-status'
+    | '/voices/$voiceId'
+    | '/voices/'
+    | '/api/public/gpu-stream-usage'
+    | '/api/public/paystack-webhook'
+    | '/api/public/runpod-webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
+  EffectsRoute: typeof EffectsRoute
+  ObsGuideRoute: typeof ObsGuideRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  StreamingRoute: typeof StreamingRoute
+  VoicesVoiceIdRoute: typeof VoicesVoiceIdRoute
+  VoicesIndexRoute: typeof VoicesIndexRoute
+  ApiPublicGpuStreamUsageRoute: typeof ApiPublicGpuStreamUsageRoute
+  ApiPublicPaystackWebhookRoute: typeof ApiPublicPaystackWebhookRoute
+  ApiPublicRunpodWebhookRoute: typeof ApiPublicRunpodWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +228,135 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/effects': {
+      id: '/effects'
+      path: '/effects'
+      fullPath: '/effects'
+      preLoaderRoute: typeof EffectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/obs-guide': {
+      id: '/obs-guide'
+      path: '/obs-guide'
+      fullPath: '/obs-guide'
+      preLoaderRoute: typeof ObsGuideRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/streaming': {
+      id: '/streaming'
+      path: '/streaming'
+      fullPath: '/streaming'
+      preLoaderRoute: typeof StreamingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/payment-status': {
+      id: '/_authenticated/payment-status'
+      path: '/payment-status'
+      fullPath: '/payment-status'
+      preLoaderRoute: typeof AuthenticatedPaymentStatusRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/voices/': {
+      id: '/voices/'
+      path: '/voices'
+      fullPath: '/voices/'
+      preLoaderRoute: typeof VoicesIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/voices/$voiceId': {
+      id: '/voices/$voiceId'
+      path: '/voices/$voiceId'
+      fullPath: '/voices/$voiceId'
+      preLoaderRoute: typeof VoicesVoiceIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/gpu-stream-usage': {
+      id: '/api/public/gpu-stream-usage'
+      path: '/api/public/gpu-stream-usage'
+      fullPath: '/api/public/gpu-stream-usage'
+      preLoaderRoute: typeof ApiPublicGpuStreamUsageRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/paystack-webhook': {
+      id: '/api/public/paystack-webhook'
+      path: '/api/public/paystack-webhook'
+      fullPath: '/api/public/paystack-webhook'
+      preLoaderRoute: typeof ApiPublicPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/runpod-webhook': {
+      id: '/api/public/runpod-webhook'
+      path: '/api/public/runpod-webhook'
+      fullPath: '/api/public/runpod-webhook'
+      preLoaderRoute: typeof ApiPublicRunpodWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedPaymentStatusRoute: typeof AuthenticatedPaymentStatusRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedPaymentStatusRoute: AuthenticatedPaymentStatusRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
+  EffectsRoute: EffectsRoute,
+  ObsGuideRoute: ObsGuideRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  StreamingRoute: StreamingRoute,
+  VoicesVoiceIdRoute: VoicesVoiceIdRoute,
+  VoicesIndexRoute: VoicesIndexRoute,
+  ApiPublicGpuStreamUsageRoute: ApiPublicGpuStreamUsageRoute,
+  ApiPublicPaystackWebhookRoute: ApiPublicPaystackWebhookRoute,
+  ApiPublicRunpodWebhookRoute: ApiPublicRunpodWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

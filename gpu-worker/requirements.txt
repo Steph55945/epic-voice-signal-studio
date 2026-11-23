@@ -1,0 +1,8 @@
+# Pinned for CUDA 12.x + cuDNN 9 (see Dockerfile base image).
+runpod==1.7.9
+onnxruntime-gpu==1.19.2
+insightface==0.7.3
+numpy==1.26.4
+opencv-python-headless==4.10.0.84
+websockets==13.1
+requests==2.32.3

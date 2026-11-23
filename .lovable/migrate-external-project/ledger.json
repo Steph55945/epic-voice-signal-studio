@@ -1,0 +1,97 @@
+{
+  "source": "code-archive",
+  "archive": "preview-peek-studio-main.zip",
+  "capabilities": [
+    {
+      "capability": "code",
+      "source": "Epic Yo TanStack Start app + gpu-worker/ + GitHub workflow",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "copy app source into project"
+    },
+    {
+      "capability": "schema",
+      "source": "drizzle/migrations 0000-0004",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "apply drizzle migrations 0000-0006 to this project's Cloud"
+    },
+    {
+      "capability": "records",
+      "source": "source Lovable Cloud database (no export attached)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "request CSV/JSON table exports after preview"
+    },
+    {
+      "capability": "auth_identities",
+      "source": "source auth users (no export attached)",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "request users export (id, email); email sign-in enabled"
+    },
+    {
+      "capability": "authorization",
+      "source": "RLS, user_roles, two-seat Super Admin trigger; stephenyisa234@gmail.com Super Admin",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "grant Super Admin after that account signs up in this project"
+    },
+    {
+      "capability": "uploaded_file_bytes",
+      "source": "private buckets gpu-inputs / gpu-outputs",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "create private buckets gpu-inputs/gpu-outputs; export existing files from source if any"
+    },
+    {
+      "capability": "external_providers",
+      "source": "Paystack, RunPod",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "keys requested securely when going live"
+    },
+    {
+      "capability": "public_endpoints",
+      "source": "/api/public/paystack-webhook, runpod-webhook, gpu-stream-usage",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "copy routes unchanged"
+    },
+    {
+      "capability": "callbacks_webhooks",
+      "source": "Paystack webhook URL, RunPod webhook, EPICYO_USAGE_URL",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "update to this project's published URL at cutover"
+    },
+    {
+      "capability": "schedules",
+      "source": "none",
+      "outcome": "not_applicable",
+      "status": "verified",
+      "next_action": "none"
+    },
+    {
+      "capability": "secrets",
+      "source": "PAYSTACK_SECRET_KEY, RUNPOD_*, GPU_STREAM_SECRET, PUBLIC_APP_URL, INTEGRATION key",
+      "outcome": "preserve",
+      "status": "pending",
+      "next_action": "request when going live"
+    },
+    {
+      "capability": "cutover",
+      "source": "previous project",
+      "outcome": "migrate",
+      "status": "pending",
+      "next_action": "user decides"
+    },
+    {
+      "capability": "verification",
+      "source": "build, tests, routes",
+      "outcome": "verify",
+      "status": "pending",
+      "next_action": "build, tests, page checks"
+    }
+  ]
+}

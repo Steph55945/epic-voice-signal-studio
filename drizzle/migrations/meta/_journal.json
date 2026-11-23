@@ -1,0 +1,55 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795413323816,
+      "tag": "0000_epic_yo_core_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795413365777,
+      "tag": "0001_epic_yo_credit_and_admin_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795413380473,
+      "tag": "0002_epic_yo_role_check_hardening",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795413388274,
+      "tag": "0003_epic_yo_gpu_media_policies",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795413396128,
+      "tag": "0004_integration_keys_store",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795413404367,
+      "tag": "0005_restrict_app_settings_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795413410977,
+      "tag": "0006_epic_yo_apply_imported_schema",
+      "breakpoints": true
+    }
+  ]
+}

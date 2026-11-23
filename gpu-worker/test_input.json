@@ -1,0 +1,11 @@
+{
+  "input": {
+    "kind": "face",
+    "job_id": "00000000-0000-0000-0000-000000000000",
+    "input_url": "https://YOUR-PROJECT.supabase.co/storage/v1/object/sign/gpu-inputs/USER/photo.jpg?token=REPLACE",
+    "face_url": "https://YOUR-PROJECT.supabase.co/storage/v1/object/sign/gpu-inputs/USER/face.jpg?token=REPLACE",
+    "output_upload_url": "https://YOUR-PROJECT.supabase.co/storage/v1/object/upload/sign/gpu-outputs/USER/JOB/result.png?token=REPLACE",
+    "output_path": "USER/JOB/result.png",
+    "settings": { "strength": 80, "max_faces": 1 }
+  }
+}
