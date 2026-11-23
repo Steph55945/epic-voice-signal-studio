@@ -53,7 +53,8 @@
 # Migration into this project (second move, from preview-peek-studio-main.zip)
 - [x] App, GPU worker, database, file storage and sign-in moved again into this project's Lovable Cloud (migrations unchanged, 109 tests pass).
 - [ ] Waiting on user: existing data/users export from the previous project (or skip).
-- [ ] Waiting on user: stephenyisa234@gmail.com must sign up here before Super Admin can be re-granted.
+- [x] stephenyisa234@gmail.com is Super Admin in this project.
+- [x] Secure GPU key storage enabled (encryption key generated); Admin Save verified.
 
 # Earlier migration
 - [x] App, GPU worker, database, file storage and sign-in moved to this project's Lovable Cloud.

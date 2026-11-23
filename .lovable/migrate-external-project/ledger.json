@@ -34,8 +34,8 @@
       "capability": "authorization",
       "source": "RLS, user_roles, two-seat Super Admin trigger; stephenyisa234@gmail.com Super Admin",
       "outcome": "migrate",
-      "status": "pending",
-      "next_action": "grant Super Admin after that account signs up in this project"
+      "status": "verified",
+      "next_action": "none - stephenyisa234@gmail.com granted Super Admin"
     },
     {
       "capability": "uploaded_file_bytes",
