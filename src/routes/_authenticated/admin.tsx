@@ -9,6 +9,7 @@ import { StudioShell } from "@/components/studio/StudioShell";
 import { Chip, Panel } from "@/components/streaming/StreamingParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -284,16 +285,28 @@ function IntegrationKeysForm({ idPrefix, fields, has, visible, disabled }: {
         {fields.map((k) => (
           <div key={k} className="space-y-1">
             <Label htmlFor={`${idPrefix}-${k}`} className="text-[11px]">{FIELD_META[k].label}</Label>
-            <Input
-              id={`${idPrefix}-${k}`}
-              type={FIELD_META[k].secret ? "password" : "text"}
-              autoComplete="off"
-              spellCheck={false}
-              placeholder={placeholder(k)}
-              value={form[k] ?? ""}
-              onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
-              aria-invalid={!!errors[k]}
-            />
+            {FIELD_META[k].secret ? (
+              <PasswordInput
+                id={`${idPrefix}-${k}`}
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={placeholder(k)}
+                value={form[k] ?? ""}
+                onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
+                aria-invalid={!!errors[k]}
+              />
+            ) : (
+              <Input
+                id={`${idPrefix}-${k}`}
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={placeholder(k)}
+                value={form[k] ?? ""}
+                onChange={(e) => setForm((f) => ({ ...f, [k]: e.target.value }))}
+                aria-invalid={!!errors[k]}
+              />
+            )}
             {errors[k] && <p className="text-[11px] text-destructive">{errors[k]}</p>}
           </div>
         ))}

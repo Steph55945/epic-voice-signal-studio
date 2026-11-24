@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Loader2, MonitorPlay, Plug, Unplug, Radio, Video, VideoOff, CircleAlert, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import type { ObsState } from "@/hooks/use-obs";
 import { Chip, Panel, type Tone } from "./StreamingParts";
@@ -40,7 +41,7 @@ export function ObsPanel({ obs }: { obs: ObsState }) {
           </div>
           <div className="space-y-1">
             <Label htmlFor="obs-pass" className="text-[11px] text-muted-foreground">Server password <span className="font-normal">(kept in this tab only)</span></Label>
-            <Input id="obs-pass" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-8" autoComplete="off" placeholder="Leave empty if authentication is off" />
+            <PasswordInput id="obs-pass" value={password} onChange={(e) => setPassword(e.target.value)} className="h-8" autoComplete="off" placeholder="Leave empty if authentication is off" />
           </div>
           <Button type="submit" size="sm" className="w-full" disabled={working || !obs.supported}>{working ? <Loader2 className="animate-spin" /> : <Plug />} {working ? s.label : "Connect to OBS"}</Button>
         </form>

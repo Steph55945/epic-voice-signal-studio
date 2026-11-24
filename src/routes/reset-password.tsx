@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/studio/StudioShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 export const Route = createFileRoute("/reset-password")({
@@ -71,8 +72,8 @@ function ResetPasswordPage() {
           )}
           {ready && (
             <form onSubmit={submit} className="space-y-4">
-              <div className="space-y-1.5"><Label htmlFor="np">New password</Label><Input id="np" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
-              <div className="space-y-1.5"><Label htmlFor="npc">Confirm password</Label><Input id="npc" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="np">New password</Label><PasswordInput id="np" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+              <div className="space-y-1.5"><Label htmlFor="npc">Confirm password</Label><PasswordInput id="npc" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} /></div>
               {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
               <Button type="submit" className="w-full" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Update password</Button>
             </form>

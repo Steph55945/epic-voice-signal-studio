@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Logo } from "@/components/studio/StudioShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useSession } from "@/lib/session-store";
@@ -95,7 +96,7 @@ function SignIn({ onForgot }: { onForgot: () => void }) {
       <div className="space-y-1.5"><Label htmlFor="si-email">Email</Label><Input id="si-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
       <div className="space-y-1.5">
         <div className="flex items-center justify-between"><Label htmlFor="si-pass">Password</Label><button type="button" onClick={onForgot} className="text-xs text-primary hover:underline">Forgot password?</button></div>
-        <Input id="si-pass" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <PasswordInput id="si-pass" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </div>
       <FormError message={error} />
       <Button type="submit" className="w-full" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Sign in</Button>
@@ -140,7 +141,7 @@ function SignUp() {
     <form onSubmit={submit} className="space-y-4">
       <div className="space-y-1.5"><Label htmlFor="su-name">Display name</Label><Input id="su-name" autoComplete="nickname" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} /></div>
       <div className="space-y-1.5"><Label htmlFor="su-email">Email</Label><Input id="su-email" type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div>
-      <div className="space-y-1.5"><Label htmlFor="su-pass">Password</Label><Input id="su-pass" type="password" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
+      <div className="space-y-1.5"><Label htmlFor="su-pass">Password</Label><PasswordInput id="su-pass" autoComplete="new-password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></div>
       <FormError message={error} />
       <Button type="submit" className="w-full" disabled={busy}>{busy && <Loader2 className="animate-spin" />}Create account</Button>
     </form>
