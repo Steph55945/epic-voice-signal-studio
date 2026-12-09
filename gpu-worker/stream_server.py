@@ -8,10 +8,12 @@
 3. The session is claimed with Epic Yo (signed "start" report) BEFORE anything is processed. The claim is
    single use, so a replayed token is refused and can't run a second, unbilled session.
 4. Each binary JPEG frame -> binary JPEG with the face swapped, or {type:"skip"} if no face was found.
-5. A signed "progress" report is sent every HEARTBEAT_SECONDS; a "final" report when the session ends.
+5. While live, {type:"settings", quality, settings} is validated and acknowledged with
+   {type:"settings_updated", quality, settings}; bad updates get settings_error without ending the session.
+6. A signed "progress" report is sent every HEARTBEAT_SECONDS; a "final" report when the session ends.
    Billing measure (must match STREAM_BILLING_MEASURE in src/lib/stream-billing.ts): elapsed connected
    seconds from "ready" until the session ends. processed_seconds (GPU inference time) is informational.
-6. The session ends on {type:"stop"} (answered with {type:"stopped"}), at the token's "max" seconds, or
+7. The session ends on {type:"stop"} (answered with {type:"stopped"}), at the token's "max" seconds, or
    after IDLE_FRAME_TIMEOUT_SECONDS without any message, even when no frames arrive at all.
 The server stops its own Pod after IDLE_STOP_MINUTES without sessions so GPU billing doesn't run on.
 """
@@ -34,6 +36,7 @@ from websockets.exceptions import ConnectionClosed
 import media
 from engine import FaceTracker, Settings, get_engine
 from session_token import sign_usage_report, verify_stream_token
+from stream_settings import parse_settings_update
 
 log = logging.getLogger("epicyo-stream")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -170,7 +173,10 @@ async def session(ws) -> None:
         face_bytes = await loop.run_in_executor(None, lambda: media.download_bytes(str(init.get("face_image_url", "")), image_only=True))
         source = await loop.run_in_executor(None, engine.source_face, face_bytes)
         tracker, settings = FaceTracker(), Settings.from_input(init.get("settings") if isinstance(init.get("settings"), dict) else None)
-        quality = JPEG_QUALITY.get(claims.get("quality", "standard"), 75)
+        quality_name = claims.get("quality", "standard")
+        if quality_name not in JPEG_QUALITY:
+            quality_name = "standard"
+        quality = JPEG_QUALITY[quality_name]
 
         await _send(ws, {"type": "ready"})
         started = time.monotonic()
@@ -196,6 +202,13 @@ async def session(ws) -> None:
                 if isinstance(msg, dict) and msg.get("type") == "stop":
                     end_reason = "stopped"
                     break
+                if isinstance(msg, dict) and msg.get("type") == "settings":
+                    try:
+                        settings, quality_name = parse_settings_update(msg, settings, quality_name)
+                        quality = JPEG_QUALITY[quality_name]
+                        await _send(ws, {"type": "settings_updated", "quality": quality_name, "settings": settings.as_input()})
+                    except ValueError as exc:
+                        await _send(ws, {"type": "settings_error", "message": str(exc)[:200]})
                 continue
             if len(message) > MAX_FRAME_BYTES:
                 continue

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildInitMessage, parseServerMessage } from "./gpu-stream";
+import { buildInitMessage, buildSettingsMessage, parseServerMessage } from "./gpu-stream";
 
 describe("GPU stream protocol", () => {
   it("sends session id, access token, face link and settings in the init message", () => {

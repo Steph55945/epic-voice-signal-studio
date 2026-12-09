@@ -11,7 +11,9 @@
  *  3. Client sends camera frames as binary JPEG messages.
  *  4. Server returns transformed frames as binary JPEG messages, or { type: "skip", reason } when a frame
  *     had no face to transform (no camera copy is ever returned as output).
- *  5. Client ends with { type: "stop" }; server answers { type: "stopped" } and closes. The server ends a
+ *  5. While live, { type: "settings", quality, settings } updates the worker. It answers with
+ *     { type: "settings_updated", quality, settings } after accepting the new values.
+ *  6. Client ends with { type: "stop" }; server answers { type: "stopped" } and closes. The server ends a
  *     session itself with { type: "stop", reason: "time_limit" | "no_frames" }.
  */
 export type Quality = "low" | "standard" | "high";
@@ -22,7 +24,7 @@ export const QUALITY_PRESETS: Record<Quality, { width: number; height: number; f
   high: { width: 1280, height: 720, fps: 25, jpeg: 0.85, label: "High · 720p · most detail" },
 };
 
-/** Face settings forwarded to the engine (engine.py Settings.from_input). */
+/** Face settings forwarded to the engine (stream_settings.py Settings.from_input). */
 export type StreamSettings = { strength: number; blending: number; preserve_expression: boolean };
 
 export type StreamEndReason = "stopped" | "time_limit" | "no_frames" | "server_closed" | "error";
@@ -31,9 +33,27 @@ export type ServerMessage =
   | { type: "ready" }
   | { type: "skip"; reason: string }
   | { type: "error"; message: string }
+  | { type: "settings_updated"; quality: Quality; settings: StreamSettings }
+  | { type: "settings_error"; message: string }
   | { type: "stop"; reason: StreamEndReason }
   | { type: "stopped" }
   | { type: "unknown" };
+
+function parseQuality(value: unknown): Quality | null {
+  return value === "low" || value === "standard" || value === "high" ? value : null;
+}
+
+function parseSettings(value: unknown): StreamSettings | null {
+  if (!value || typeof value !== "object") return null;
+  const settings = value as Record<string, unknown>;
+  const strength = settings["strength"];
+  const blending = settings["blending"];
+  const preserve = settings["preserve_expression"];
+  if (typeof strength !== "number" || !Number.isFinite(strength) || strength < 0 || strength > 100) return null;
+  if (typeof blending !== "number" || !Number.isFinite(blending) || blending < 0 || blending > 100) return null;
+  if (typeof preserve !== "boolean") return null;
+  return { strength, blending, preserve_expression: preserve };
+}
 
 /** Parses one text message from the stream server. Anything unexpected becomes "unknown". */
 export function parseServerMessage(text: string): ServerMessage {
@@ -46,6 +66,12 @@ export function parseServerMessage(text: string): ServerMessage {
     case "stopped": return { type: "stopped" };
     case "skip": return { type: "skip", reason: typeof m["reason"] === "string" ? m["reason"] : "skipped" };
     case "error": return { type: "error", message: typeof m["message"] === "string" ? m["message"].slice(0, 200) : "AI engine error" };
+    case "settings_updated": {
+      const quality = parseQuality(m["quality"]);
+      const settings = parseSettings(m["settings"]);
+      return quality && settings ? { type: "settings_updated", quality, settings } : { type: "unknown" };
+    }
+    case "settings_error": return { type: "settings_error", message: typeof m["message"] === "string" ? m["message"].slice(0, 200) : "Settings update rejected" };
     case "stop": {
       const r = m["reason"];
       return { type: "stop", reason: r === "time_limit" || r === "no_frames" || r === "stopped" ? r : "server_closed" };
@@ -68,11 +94,17 @@ export function buildInitMessage(opts: { sessionId: string; accessToken: string;
   };
 }
 
+export function buildSettingsMessage(settings: StreamSettings, quality: Quality) {
+  return { type: "settings" as const, quality, settings };
+}
+
 export type StreamHandlers = {
   onReady: () => void;
   onFrame: (bmp: ImageBitmap) => void;
   onSkip?: (reason: string) => void;
   onError: (msg: string) => void;
+  onSettingsAck?: (settings: StreamSettings, quality: Quality) => void;
+  onSettingsError?: (msg: string) => void;
   /** Called once when the session is over, for any reason. */
   onEnded: (reason: StreamEndReason) => void;
   onStats: (s: { sentFps: number; recvFps: number; latencyMs: number | null }) => void;
@@ -92,7 +124,7 @@ export function startGpuStream(opts: {
   handlers: StreamHandlers;
 }) {
   if (!/^wss:\/\//.test(opts.endpoint)) throw new Error("The GPU server address must use a secure connection.");
-  const preset = QUALITY_PRESETS[opts.quality];
+  let preset = QUALITY_PRESETS[opts.quality];
   const ws = new WebSocket(opts.endpoint);
   ws.binaryType = "blob";
   const canvas = document.createElement("canvas");
@@ -137,6 +169,18 @@ export function startGpuStream(opts: {
           opts.handlers.onStats({ sentFps: sent, recvFps: recv, latencyMs: latency });
           sent = 0; recv = 0;
         }, 1000);
+      } else if (msg.type === "settings_updated") {
+        const previousFps = preset.fps;
+        preset = QUALITY_PRESETS[msg.quality];
+        canvas.width = preset.width;
+        canvas.height = preset.height;
+        if (timer && previousFps !== preset.fps) {
+          clearInterval(timer);
+          timer = setInterval(sendFrame, 1000 / preset.fps);
+        }
+        opts.handlers.onSettingsAck?.(msg.settings, msg.quality);
+      } else if (msg.type === "settings_error") {
+        opts.handlers.onSettingsError?.(msg.message);
       } else if (msg.type === "skip") {
         inflight = Math.max(0, inflight - 1);
         sendTimes.shift();
@@ -195,6 +239,12 @@ export function startGpuStream(opts: {
   }
 
   return {
+    /** Sends validated-by-the-worker live settings. The acknowledgement updates capture quality. */
+    update(settings: StreamSettings, quality: Quality) {
+      if (ended || ws.readyState !== WebSocket.OPEN) return false;
+      ws.send(JSON.stringify(buildSettingsMessage(settings, quality)));
+      return true;
+    },
     /** Sends an explicit stop so the server ends and reports the session, then closes the socket. */
     stop() {
       if (ended) return;

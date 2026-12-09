@@ -65,7 +65,6 @@ function Studio() {
   const [mirror, setMirror] = useState(true);
   const [brightness, setBrightness] = useState(100);
   const [contrast, setContrast] = useState(100);
-  const faceWorkspace = useFaceWorkspace();
   const [clean, setClean] = useState(false);
   const [popped, setPopped] = useState(false);
   const { session } = useSession();
@@ -83,6 +82,7 @@ function Studio() {
       bmp.close();
     },
   });
+  const faceWorkspace = useFaceWorkspace({ onSettingsChange: stream.updateSettings });
   const status: Status = stream.phase === "live" || stream.phase === "stopping" ? "live" : stream.phase === "preparing" || stream.phase === "connecting" ? "connecting" : stream.phase === "error" ? "error" : "idle";
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -125,6 +125,12 @@ function Studio() {
     outputPipeline.current?.reset();
     setHasFrames(false);
     void stream.start({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
+  }
+  function restartWithSelectedFace() {
+    if (!session || !camOn || !faceWorkspace.selected) return;
+    outputPipeline.current?.reset();
+    setHasFrames(false);
+    stream.restart({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
   }
   function popOut() { toast("OBS output awaits integration", { description: "No transformed video is available to send to OBS yet." }); }
 
@@ -192,7 +198,7 @@ function Studio() {
           {faceWorkspace.error && <div role="alert" className="break-words border-l-2 border-destructive bg-destructive/10 p-3 text-sm">{faceWorkspace.error}</div>}
           {stream.error && <div role="alert" className="break-words border-l-2 border-destructive bg-destructive/10 p-3 text-sm">{stream.error}</div>}
           {stream.notice && !stream.error && <p role="status" className="text-sm text-muted-foreground">{stream.notice}</p>}
-          <FaceLibrary workspace={faceWorkspace} cameraOn={camOn} />
+          <FaceLibrary workspace={faceWorkspace} cameraOn={camOn} liveSession={stream} />
           <VoiceLibrary workspace={voiceWorkspace} />
 
           {/* Streaming control bar */}
@@ -289,7 +295,7 @@ function Studio() {
             </TabsList>
 
             <TabsContent value="ai" className="px-5 pb-5">
-              <TransformationControls workspace={faceWorkspace} />
+              <TransformationControls workspace={faceWorkspace} liveSession={stream} onRestart={restartWithSelectedFace} onStop={stream.stop} />
             </TabsContent>
 
             <TabsContent value="camera" className="space-y-6 px-5 pb-5">

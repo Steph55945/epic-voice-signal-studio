@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import os
 import threading
-from dataclasses import dataclass
 from typing import Optional
 
 import cv2
 import numpy as np
+
+from stream_settings import Settings
 
 PROVIDERS = ["CUDAExecutionProvider", "CPUExecutionProvider"]
 
@@ -28,19 +29,6 @@ def _model_path() -> str:
         if candidate and os.path.isfile(candidate):
             return candidate
     raise RuntimeError("Face swap model not found. Set INSWAPPER_PATH or mount /runpod-volume/models/inswapper_128.onnx")
-
-
-@dataclass
-class Settings:
-    strength: float = 0.75  # 0..1 mix of swapped face over the original face region
-    det_size: int = 640
-    max_faces: int = 1  # faces to swap per frame (1 = tracked target only)
-
-    @staticmethod
-    def from_input(raw: Optional[dict]) -> "Settings":
-        raw = raw or {}
-        strength = float(raw.get("strength", 75)) / 100.0
-        return Settings(strength=min(1.0, max(0.0, strength)), max_faces=max(1, min(8, int(raw.get("max_faces", 1)))))
 
 
 def _iou(a: np.ndarray, b: np.ndarray) -> float:

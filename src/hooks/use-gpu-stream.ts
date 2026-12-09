@@ -7,6 +7,8 @@ import type { FaceAsset, TransformationSettings } from "@/lib/face-transformatio
 
 export type GpuStreamPhase = "idle" | "preparing" | "connecting" | "live" | "stopping" | "error";
 export type GpuStreamStats = { sentFps: number; recvFps: number; latencyMs: number | null };
+export type SettingsSyncPhase = "idle" | "sending" | "applied" | "error";
+export type StartStreamArgs = { face: FaceAsset; userId: string; settings: TransformationSettings; quality: Quality; minutes: number };
 
 const START_ERRORS: Record<Exclude<StartStreamResult, { ok: true }>["reason"], string> = {
   gpu_pending: "Live AI isn't switched on yet. A Super Admin must add the GPU keys and turn on GPU processing.",
@@ -37,10 +39,15 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [framesReceived, setFramesReceived] = useState(0);
   const [skipped, setSkipped] = useState(0);
+  const [activeFace, setActiveFace] = useState<FaceAsset | null>(null);
+  const [settingsPhase, setSettingsPhase] = useState<SettingsSyncPhase>("idle");
+  const [settingsError, setSettingsError] = useState<string | null>(null);
   const handle = useRef<ReturnType<typeof startGpuStream> | null>(null);
   const busy = useRef(false);
   const counts = useRef({ frames: 0, skipped: 0 });
   const mounted = useRef(true);
+  const pendingRestart = useRef<StartStreamArgs | null>(null);
+  const startRef = useRef<((args: StartStreamArgs) => Promise<void>) | null>(null);
   const onFrameRef = useRef(opts.onFrame);
   onFrameRef.current = opts.onFrame;
   const startFn = useServerFn(startStreamSession);
@@ -48,20 +55,26 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
 
   useEffect(() => {
     mounted.current = true;
-    return () => { mounted.current = false; handle.current?.stop(); handle.current = null; };
+    return () => {
+      mounted.current = false;
+      pendingRestart.current = null;
+      handle.current?.stop();
+      handle.current = null;
+    };
   }, []);
 
   // Releases credit holds from earlier sessions that never connected or stopped reporting.
   useEffect(() => { if (opts.signedIn) void reconcileFn().catch(() => undefined); }, [opts.signedIn, reconcileFn]);
 
-  const start = useCallback(async (args: { face: FaceAsset; userId: string; settings: TransformationSettings; quality: Quality; minutes: number }) => {
+  const start = useCallback(async (args: StartStreamArgs) => {
     if (busy.current || handle.current) return;
     const video = opts.videoRef.current;
     if (!video) return;
     busy.current = true;
     counts.current = { frames: 0, skipped: 0 };
-    setError(null); setNotice(null); setFramesReceived(0); setSkipped(0); setStartedAt(null);
+    setError(null); setNotice(null); setSettingsError(null); setFramesReceived(0); setSkipped(0); setStartedAt(null);
     setStats({ sentFps: 0, recvFps: 0, latencyMs: null });
+    setSettingsPhase("idle");
     setPhase("preparing");
     try {
       const facePath = await uploadFaceForStream(args.face, args.userId);
@@ -83,20 +96,42 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
         settings: { strength: args.settings.strength, blending: args.settings.blending, preserve_expression: args.settings.preserveExpression },
         video,
         handlers: {
-          onReady: () => { if (!mounted.current) return; setPhase("live"); setStartedAt(Date.now()); },
+          onReady: () => {
+            if (!mounted.current) return;
+            setActiveFace(args.face);
+            setSettingsPhase("applied");
+            setPhase("live");
+            setStartedAt(Date.now());
+          },
           onFrame: (bmp) => { if (!mounted.current) { bmp.close(); return; } onFrameRef.current(bmp); counts.current.frames++; },
           onSkip: () => { counts.current.skipped++; },
           onError: (msg) => { if (mounted.current) setError(msg); },
+          onSettingsAck: () => {
+            if (!mounted.current) return;
+            setSettingsError(null);
+            setSettingsPhase("applied");
+          },
+          onSettingsError: (msg) => {
+            if (!mounted.current) return;
+            setSettingsError(msg);
+            setSettingsPhase("error");
+          },
           // Counters are published once per second so the Studio doesn't re-render on every frame.
           onStats: (s) => { if (!mounted.current) return; setStats(s); setFramesReceived(counts.current.frames); setSkipped(counts.current.skipped); },
           onEnded: (reason) => {
             handle.current = null;
             if (!mounted.current) return;
             setStartedAt(null);
+            setActiveFace(null);
+            setSettingsPhase("idle");
+            setSettingsError(null);
             setStats({ sentFps: 0, recvFps: 0, latencyMs: null });
             if (reason === "error") { setPhase("error"); return; }
             setNotice(END_MESSAGES[reason] ?? null);
             setPhase("idle");
+            const restart = pendingRestart.current;
+            pendingRestart.current = null;
+            if (restart && reason === "stopped") void startRef.current?.(restart);
           },
         },
       });
@@ -108,13 +143,34 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
       busy.current = false;
     }
   }, [opts.videoRef, startFn]);
+  startRef.current = start;
 
   const stop = useCallback(() => {
+    pendingRestart.current = null;
     if (!handle.current) return;
     setPhase("stopping");
     handle.current.stop();
   }, []);
 
+  const restart = useCallback((args: StartStreamArgs) => {
+    if (!handle.current) { void start(args); return; }
+    pendingRestart.current = args;
+    setPhase("stopping");
+    handle.current.stop();
+  }, [start]);
+
+  const updateSettings = useCallback((settings: TransformationSettings) => {
+    const sent = handle.current?.update(
+      { strength: settings.strength, blending: settings.blending, preserve_expression: settings.preserveExpression },
+      settings.quality,
+    ) ?? false;
+    if (sent) {
+      setSettingsError(null);
+      setSettingsPhase("sending");
+    }
+    return sent;
+  }, []);
+
   const active = phase === "preparing" || phase === "connecting" || phase === "live" || phase === "stopping";
-  return { phase, active, error, notice, stats, startedAt, framesReceived, skipped, start, stop };
+  return { phase, active, error, notice, stats, startedAt, framesReceived, skipped, activeFace, settingsPhase, settingsError, start, stop, restart, updateSettings };
 }

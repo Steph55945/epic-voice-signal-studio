@@ -5,7 +5,9 @@ import { DEFAULT_TRANSFORMATION_SETTINGS, prepareTransformation, transformationT
 const SAMPLE_FACE: FaceAsset = { id: "sample-portrait", name: "Studio portrait", url: sampleOriginal, width: 1280, height: 720, sample: true };
 export const SAMPLE_DETECTION: DetectedFace = { id: "sample-target", thumbnailUrl: sampleOriginal, label: "Face 01", sample: true };
 
-export function useFaceWorkspace() {
+export function useFaceWorkspace(options: { onSettingsChange?: (settings: TransformationSettings) => void } = {}) {
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
   const [faces, setFaces] = useState<FaceAsset[]>([SAMPLE_FACE]);
   const [selectedId, setSelectedId] = useState<string | null>(SAMPLE_FACE.id);
   const [target, setTarget] = useState<DetectedFace | undefined>();
@@ -52,7 +54,7 @@ export function useFaceWorkspace() {
       if (!mounted.current) return;
       if (added.length) {
         setFaces((current) => [...current, ...added]); setSelectedId(added[0]?.id ?? null); setPhase("idle");
-        setUploadMessage(`${added.length} image${added.length === 1 ? "" : "s"} added. Face recognition awaits integration.`);
+        setUploadMessage(`${added.length} image${added.length === 1 ? "" : "s"} added. ${added[0]?.name ?? "The new image"} is the active target face.`);
       }
       setError(failures.length ? failures.join(" ") : null);
     } finally {
@@ -69,7 +71,12 @@ export function useFaceWorkspace() {
   function rename(id: string, name: string) { setFaces((current) => current.map((face) => face.id === id ? { ...face, name: name.trim() || "Untitled face" } : face)); }
   function select(id: string) { setSelectedId(id); invalidate(); }
   function selectTarget(face: DetectedFace | undefined) { setTarget(face); invalidate(); }
-  function updateSettings(patch: Partial<TransformationSettings>) { setSettings((current) => ({ ...current, ...patch })); invalidate(); }
+  function updateSettings(patch: Partial<TransformationSettings>) {
+    const next = { ...settings, ...patch };
+    setSettings(next);
+    invalidate();
+    optionsRef.current.onSettingsChange?.(next);
+  }
   function control(action: "start" | "pause" | "stop" | "reset") {
     if (action === "start") {
       const invalid = prepareTransformation(selected, target);
