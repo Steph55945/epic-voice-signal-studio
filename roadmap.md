@@ -78,3 +78,10 @@
 - [x] Face changes during a session require an explicit worker restart with the newly selected face.
 - [x] Verified 118 app tests, 20 worker tests and the simulated-worker browser flow (live updates, upload selection, restart and stop).
 - [ ] Waiting on deployment: rebuild/restart the RunPod worker image, then verify live updates on real GPU hardware.
+
+# Stage 14 — Real face transformation workflow
+- [ ] Upload authenticated private face images immediately and retain Storage paths on assets.
+- [ ] Connect panel Start/Pause/Resume/Stop to real GPU transport with cleanup and existing signed billing.
+- [ ] Remove sample detections and production output illustrations; report actual capabilities/errors.
+- [ ] Verify necessary worker blending support without redeploying the worker.
+- [ ] Verify real authenticated upload → GPU → transformed output → settlement end-to-end (no stubs).

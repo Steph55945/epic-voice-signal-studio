@@ -2,10 +2,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { reconcileStreamSessions, startStreamSession, type StartStreamResult } from "@/lib/gpu.functions";
 import { startGpuStream, type Quality, type StreamEndReason } from "@/lib/gpu-stream";
-import { uploadFaceForStream } from "@/lib/face-storage";
+import { isOwnMediaPath } from "@/lib/job-media";
 import type { FaceAsset, TransformationSettings } from "@/lib/face-transformation";
 
-export type GpuStreamPhase = "idle" | "preparing" | "connecting" | "live" | "stopping" | "error";
+export type GpuStreamPhase = "idle" | "preparing" | "connecting" | "live" | "paused" | "stopping" | "error";
 export type GpuStreamStats = { sentFps: number; recvFps: number; latencyMs: number | null };
 export type SettingsSyncPhase = "idle" | "sending" | "applied" | "error";
 export type StartStreamArgs = { face: FaceAsset; userId: string; settings: TransformationSettings; quality: Quality; minutes: number };
@@ -42,10 +42,14 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
   const [framesReceived, setFramesReceived] = useState(0);
   const [skipped, setSkipped] = useState(0);
   const [activeFace, setActiveFace] = useState<FaceAsset | null>(null);
+  const [blendingSupported, setBlendingSupported] = useState(false);
   const [settingsPhase, setSettingsPhase] = useState<SettingsSyncPhase>("idle");
   const [settingsError, setSettingsError] = useState<string | null>(null);
   const handle = useRef<ReturnType<typeof startGpuStream> | null>(null);
   const busy = useRef(false);
+  const stopRequested = useRef(false);
+  const pauseRequested = useRef(false);
+  const lastArgs = useRef<StartStreamArgs | null>(null);
   const counts = useRef({ frames: 0, skipped: 0 });
   const mounted = useRef(true);
   const pendingRestart = useRef<StartStreamArgs | null>(null);
@@ -61,6 +65,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     return () => {
       mounted.current = false;
       pendingRestart.current = null;
+      stopRequested.current = true;
       if (settingsTimer.current) clearTimeout(settingsTimer.current);
       handle.current?.stop();
       handle.current = null;
@@ -73,8 +78,13 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
   const start = useCallback(async (args: StartStreamArgs) => {
     if (busy.current || handle.current) return;
     const video = opts.videoRef.current;
-    if (!video) return;
+    if (!opts.signedIn) { setError("Sign in before starting a GPU session."); return; }
+    if (!video || video.readyState < 2) { setError("Start the camera and wait for live video first."); return; }
+    if (!args.face.storagePath || !isOwnMediaPath(args.userId, args.face.storagePath)) { setError("Upload a real face image to your account before starting."); return; }
     busy.current = true;
+    stopRequested.current = false; pauseRequested.current = false;
+    lastArgs.current = args;
+    setBlendingSupported(false);
     counts.current = { frames: 0, skipped: 0 };
     setError(null); setNotice(null); setSettingsError(null); setFramesReceived(0); setSkipped(0); setStartedAt(null);
     setStats({ sentFps: 0, recvFps: 0, latencyMs: null });
@@ -82,16 +92,15 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     setSettingsPhase("idle");
     setPhase("preparing");
     try {
-      const facePath = await uploadFaceForStream(args.face, args.userId);
+      const facePath = args.face.storagePath;
       const res = await startFn({ data: {
         estimatedMinutes: args.minutes,
         quality: args.quality,
         facePath,
         settings: { strength: args.settings.strength, blending: args.settings.blending, preserveExpression: args.settings.preserveExpression },
       } });
-      if (!mounted.current) return;
-      if (!res.ok) { setError(res.detail ? `${START_ERRORS[res.reason]} ${res.detail}` : START_ERRORS[res.reason]); setPhase("error"); return; }
-      setPhase("connecting");
+      if (!res.ok) { if (!mounted.current) return; setError(res.detail ? `${START_ERRORS[res.reason]} ${res.detail}` : START_ERRORS[res.reason]); setPhase("error"); return; }
+      if (mounted.current && !stopRequested.current) setPhase("connecting");
       handle.current = startGpuStream({
         endpoint: res.endpoint,
         sessionId: res.jobId,
@@ -101,14 +110,14 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
         settings: { strength: args.settings.strength, blending: args.settings.blending, preserve_expression: args.settings.preserveExpression },
         video,
         handlers: {
-          onReady: () => {
+          onReady: ({ blendingSupported: supported }) => {
             if (!mounted.current) return;
             setActiveFace(args.face);
-            setSettingsPhase("applied");
-            setPhase("live");
+            setBlendingSupported(supported);
+            setSettingsPhase("idle");
             setStartedAt(Date.now());
           },
-          onFrame: (bmp) => { if (!mounted.current) { bmp.close(); return; } onFrameRef.current(bmp); counts.current.frames++; },
+          onFrame: (bmp) => { if (!mounted.current || stopRequested.current) { bmp.close(); return; } onFrameRef.current(bmp); counts.current.frames++; setPhase("live"); },
           onSkip: () => { counts.current.skipped++; },
           onError: (msg) => { if (mounted.current) setError(msg); },
           onSettingsAck: () => {
@@ -141,11 +150,15 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
             pendingRestart.current = null;
             if (reason === "error") { setPhase("error"); return; }
             setNotice(END_MESSAGES[reason] ?? null);
-            setPhase("idle");
+            const paused = pauseRequested.current && reason === "stopped";
+            pauseRequested.current = false;
+            setPhase(paused ? "paused" : "idle");
+            void reconcileFn().catch(() => undefined);
             if (restart && reason === "stopped") void startRef.current?.(restart);
           },
         },
       });
+      if (!mounted.current || stopRequested.current) handle.current.stop();
     } catch (e) {
       if (!mounted.current) return;
       setError(e instanceof Error && e.message ? e.message : "Couldn't start the live session.");
@@ -153,12 +166,14 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     } finally {
       busy.current = false;
     }
-  }, [opts.videoRef, startFn]);
+  }, [opts.videoRef, opts.signedIn, startFn, reconcileFn]);
   startRef.current = start;
 
   const stop = useCallback(() => {
     pendingRestart.current = null;
-    if (!handle.current) return;
+    pauseRequested.current = false;
+    stopRequested.current = true;
+    if (!handle.current) { setPhase(busy.current ? "stopping" : "idle"); return; }
     setPhase("stopping");
     handle.current.stop();
   }, []);
@@ -166,9 +181,28 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
   const restart = useCallback((args: StartStreamArgs) => {
     if (!handle.current) { void start(args); return; }
     pendingRestart.current = args;
+    pauseRequested.current = false;
+    stopRequested.current = true;
     setPhase("stopping");
     handle.current.stop();
   }, [start]);
+
+  // Pause closes the GPU session, so billing settles normally instead of charging idle time.
+  const pause = useCallback(() => {
+    if (!handle.current) return;
+    pendingRestart.current = null;
+    pauseRequested.current = true;
+    stopRequested.current = true;
+    setPhase("stopping");
+    handle.current.stop();
+  }, []);
+
+  const resume = useCallback((args?: StartStreamArgs) => {
+    const next = args ?? lastArgs.current;
+    if (next) void start(next);
+  }, [start]);
+
+  useEffect(() => { if (!opts.signedIn) stop(); }, [opts.signedIn, stop]);
 
   const updateSettings = useCallback((settings: TransformationSettings) => {
     const sent = handle.current?.update(
@@ -182,12 +216,12 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
       settingsTimer.current = setTimeout(() => {
         if (!mounted.current) return;
         setSettingsPhase("error");
-        setSettingsError("The worker did not confirm this update. Rebuild and restart the RunPod worker with live settings support, then retry.");
+        setSettingsError("The worker did not confirm this update. This worker may not support live settings; stop and start a new session to apply them.");
       }, SETTINGS_ACK_TIMEOUT_MS);
     }
     return sent;
   }, []);
 
   const active = phase === "preparing" || phase === "connecting" || phase === "live" || phase === "stopping";
-  return { phase, active, error, notice, stats, startedAt, framesReceived, skipped, activeFace, settingsPhase, settingsError, start, stop, restart, updateSettings };
+  return { phase, active, error, notice, stats, startedAt, framesReceived, skipped, activeFace, blendingSupported, settingsPhase, settingsError, start, stop, pause, resume, restart, updateSettings };
 }

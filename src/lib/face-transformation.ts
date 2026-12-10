@@ -1,5 +1,5 @@
-/** Frontend preparation only. An engine must supply detections and transformed frames. */
-export type FaceAsset = { id: string; name: string; url: string; width: number; height: number; sample: boolean };
+/** Face previews are local; storagePath identifies the authenticated private upload used by the GPU. */
+export type FaceAsset = { id: string; name: string; url: string; width: number; height: number; sample: boolean; storagePath?: string };
 export type DetectedFace = { id: string; thumbnailUrl: string; label: string; sample: boolean };
 export type TransformationSettings = { strength: number; blending: number; quality: "low" | "standard" | "high"; preserveExpression: boolean };
 export type TransformationPhase = "idle" | "awaiting-engine" | "paused" | "stopped";

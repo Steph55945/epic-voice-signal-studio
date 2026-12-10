@@ -30,7 +30,7 @@ export type StreamSettings = { strength: number; blending: number; preserve_expr
 export type StreamEndReason = "stopped" | "time_limit" | "no_frames" | "server_closed" | "error";
 
 export type ServerMessage =
-  | { type: "ready" }
+  | { type: "ready"; blendingSupported: boolean }
   | { type: "skip"; reason: string }
   | { type: "error"; message: string }
   | { type: "settings_updated"; quality: Quality; settings: StreamSettings }
@@ -62,7 +62,7 @@ export function parseServerMessage(text: string): ServerMessage {
   if (!msg || typeof msg !== "object") return { type: "unknown" };
   const m = msg as Record<string, unknown>;
   switch (m["type"]) {
-    case "ready": return { type: "ready" };
+    case "ready": return { type: "ready", blendingSupported: Array.isArray(m["capabilities"]) && m["capabilities"].includes("blending") };
     case "stopped": return { type: "stopped" };
     case "skip": return { type: "skip", reason: typeof m["reason"] === "string" ? m["reason"] : "skipped" };
     case "error": return { type: "error", message: typeof m["message"] === "string" ? m["message"].slice(0, 200) : "AI engine error" };
@@ -99,7 +99,7 @@ export function buildSettingsMessage(settings: StreamSettings, quality: Quality)
 }
 
 export type StreamHandlers = {
-  onReady: () => void;
+  onReady: (capabilities: { blendingSupported: boolean }) => void;
   onFrame: (bmp: ImageBitmap) => void;
   onSkip?: (reason: string) => void;
   onError: (msg: string) => void;
@@ -125,12 +125,14 @@ export function startGpuStream(opts: {
 }) {
   if (!/^wss:\/\//.test(opts.endpoint)) throw new Error("The GPU server address must use a secure connection.");
   let preset = QUALITY_PRESETS[opts.quality];
-  const ws = new WebSocket(opts.endpoint);
-  ws.binaryType = "blob";
+
   const canvas = document.createElement("canvas");
   canvas.width = preset.width;
   canvas.height = preset.height;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Camera frame capture is unavailable in this browser.");
+  const ws = new WebSocket(opts.endpoint);
+  ws.binaryType = "blob";
   let timer: ReturnType<typeof setInterval> | null = null;
   let statsTimer: ReturnType<typeof setInterval> | null = null;
   let stopTimer: ReturnType<typeof setTimeout> | null = null;
@@ -138,6 +140,14 @@ export function startGpuStream(opts: {
   const sendTimes: number[] = [];
   let latency: number | null = null;
   let ended = false;
+  let stopping = false;
+  const readyTimer = setTimeout(() => {
+    if (ended || stopping) return;
+    endReason = "error"; reported = true;
+    opts.handlers.onError("The GPU did not finish preparing the face image within 30 seconds.");
+    try { ws.close(); } catch { /* noop */ }
+    finish("error");
+  }, 30_000);
   let endReason: StreamEndReason = "server_closed";
 
   function stopSending() {
@@ -147,14 +157,17 @@ export function startGpuStream(opts: {
   }
   function finish(reason: StreamEndReason) {
     stopSending();
+    clearTimeout(readyTimer);
     if (stopTimer) clearTimeout(stopTimer);
     stopTimer = null;
     if (ended) return;
     ended = true;
+    try { ws.close(); } catch { /* noop */ }
     opts.handlers.onEnded(reason);
   }
 
   ws.onopen = () => {
+    if (ended || stopping) { ws.close(); return; }
     ws.send(JSON.stringify(buildInitMessage(opts)));
   };
 
@@ -162,8 +175,9 @@ export function startGpuStream(opts: {
     if (typeof ev.data === "string") {
       const msg = parseServerMessage(ev.data);
       if (msg.type === "ready") {
-        if (ended || timer) return;
-        opts.handlers.onReady();
+        if (ended || stopping || timer) return;
+        clearTimeout(readyTimer);
+        opts.handlers.onReady({ blendingSupported: msg.blendingSupported });
         timer = setInterval(sendFrame, 1000 / preset.fps);
         statsTimer = setInterval(() => {
           opts.handlers.onStats({ sentFps: sent, recvFps: recv, latencyMs: latency });
@@ -189,6 +203,8 @@ export function startGpuStream(opts: {
         endReason = "error"; reported = true;
         stopSending();
         opts.handlers.onError(msg.message);
+        try { ws.close(); } catch { /* noop */ }
+        finish("error");
       } else if (msg.type === "stop") {
         endReason = msg.reason;
         stopSending();
@@ -199,13 +215,14 @@ export function startGpuStream(opts: {
       }
       return;
     }
+    if (ended || stopping) return;
     inflight = Math.max(0, inflight - 1);
     recv++;
     const t = sendTimes.shift();
     if (t) latency = Math.round(performance.now() - t);
     try {
       const bmp = await createImageBitmap(ev.data as Blob);
-      if (ended) { bmp.close(); return; }
+      if (ended || stopping) { bmp.close(); return; }
       opts.handlers.onFrame(bmp);
     } catch { /* bad frame */ }
   };
@@ -226,10 +243,11 @@ export function startGpuStream(opts: {
   };
 
   function sendFrame() {
-    if (ws.readyState !== WebSocket.OPEN || inflight > 2 || opts.video.readyState < 2) return;
+    if (ended || stopping || ws.readyState !== WebSocket.OPEN || inflight > 2 || opts.video.readyState < 2) return;
+    if (!ctx) return;
     ctx.drawImage(opts.video, 0, 0, preset.width, preset.height);
     canvas.toBlob((b) => {
-      if (!b || ws.readyState !== WebSocket.OPEN || !timer) return;
+      if (!b || ended || stopping || ws.readyState !== WebSocket.OPEN || !timer) return;
       ws.send(b);
       inflight++;
       sent++;
@@ -241,13 +259,15 @@ export function startGpuStream(opts: {
   return {
     /** Sends validated-by-the-worker live settings. The acknowledgement updates capture quality. */
     update(settings: StreamSettings, quality: Quality) {
-      if (ended || ws.readyState !== WebSocket.OPEN) return false;
+      if (ended || stopping || ws.readyState !== WebSocket.OPEN) return false;
       ws.send(JSON.stringify(buildSettingsMessage(settings, quality)));
       return true;
     },
     /** Sends an explicit stop so the server ends and reports the session, then closes the socket. */
     stop() {
-      if (ended) return;
+      if (ended || stopping) return;
+      stopping = true;
+      clearTimeout(readyTimer);
       stopSending();
       endReason = "stopped";
       if (ws.readyState === WebSocket.OPEN) {

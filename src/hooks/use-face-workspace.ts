@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import sampleOriginal from "@/assets/sample-original.jpg";
-import { DEFAULT_TRANSFORMATION_SETTINGS, prepareTransformation, transformationTransition, validateFaceDimensions, validateFaceFile, type FaceAsset, type DetectedFace, type TransformationPhase, type TransformationSettings } from "@/lib/face-transformation";
-
-const SAMPLE_FACE: FaceAsset = { id: "sample-portrait", name: "Studio portrait", url: sampleOriginal, width: 1280, height: 720, sample: true };
-export const SAMPLE_DETECTION: DetectedFace = { id: "sample-target", thumbnailUrl: sampleOriginal, label: "Face 01", sample: true };
+import { uploadFaceImage } from "@/lib/face-storage";
+import { DEFAULT_TRANSFORMATION_SETTINGS, validateFaceDimensions, validateFaceFile, type FaceAsset, type DetectedFace, type TransformationSettings } from "@/lib/face-transformation";
 
 export function useFaceWorkspace(options: { onSettingsChange?: (settings: TransformationSettings) => void } = {}) {
   const optionsRef = useRef(options);
   optionsRef.current = options;
-  const [faces, setFaces] = useState<FaceAsset[]>([SAMPLE_FACE]);
-  const [selectedId, setSelectedId] = useState<string | null>(SAMPLE_FACE.id);
+  const [faces, setFaces] = useState<FaceAsset[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [target, setTarget] = useState<DetectedFace | undefined>();
   const [settings, setSettings] = useState<TransformationSettings>({ ...DEFAULT_TRANSFORMATION_SETTINGS });
-  const [phase, setPhase] = useState<TransformationPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [uploadMessage, setUploadMessage] = useState("");
@@ -25,7 +21,7 @@ export function useFaceWorkspace(options: { onSettingsChange?: (settings: Transf
     return () => { mounted.current = false; urls.current.forEach((url) => URL.revokeObjectURL(url)); urls.current.clear(); };
   }, []);
 
-  function invalidate() { setPhase("idle"); setError(null); }
+  function invalidate() { setError(null); }
   async function upload(files: File[]) {
     if (uploadingRef.current || !files.length) return;
     uploadingRef.current = true;
@@ -45,15 +41,18 @@ export function useFaceWorkspace(options: { onSettingsChange?: (settings: Transf
           const dimensionsError = validateFaceDimensions(image.naturalWidth, image.naturalHeight);
           if (dimensionsError) throw new Error(dimensionsError);
           if (!mounted.current) { URL.revokeObjectURL(url); urls.current.delete(url); continue; }
-          added.push({ id: crypto.randomUUID(), name: file.name.replace(/\.[^.]+$/, ""), url, width: image.naturalWidth, height: image.naturalHeight, sample: false });
+          const id = crypto.randomUUID();
+          const storagePath = await uploadFaceImage(file, id);
+          if (!mounted.current) { URL.revokeObjectURL(url); urls.current.delete(url); continue; }
+          added.push({ id, storagePath, name: file.name.replace(/\.[^.]+$/, ""), url, width: image.naturalWidth, height: image.naturalHeight, sample: false });
         } catch (cause) {
           URL.revokeObjectURL(url); urls.current.delete(url);
-          failures.push(`${file.name}: ${cause instanceof Error && cause.message.includes("image") ? cause.message : "This file could not be read as an image."}`);
+          failures.push(`${file.name}: ${cause instanceof Error ? cause.message : "This file could not be read as an image."}`);
         }
       }
       if (!mounted.current) return;
       if (added.length) {
-        setFaces((current) => [...current, ...added]); setSelectedId(added[0]?.id ?? null); setPhase("idle");
+        setFaces((current) => [...current, ...added]); setSelectedId(added[0]?.id ?? null);
         setUploadMessage(`${added.length} image${added.length === 1 ? "" : "s"} added. ${added[0]?.name ?? "The new image"} is the active target face.`);
       }
       setError(failures.length ? failures.join(" ") : null);
@@ -77,14 +76,11 @@ export function useFaceWorkspace(options: { onSettingsChange?: (settings: Transf
     invalidate();
     optionsRef.current.onSettingsChange?.(next);
   }
-  function control(action: "start" | "pause" | "stop" | "reset") {
-    if (action === "start") {
-      const invalid = prepareTransformation(selected, target);
-      if (invalid) { setError(invalid); return; }
-    }
-    setError(null); setPhase((current) => transformationTransition(current, action));
-    if (action === "reset") { setSettings({ ...DEFAULT_TRANSFORMATION_SETTINGS }); setSelectedId(null); setTarget(undefined); }
+  function reset() {
+    setSettings({ ...DEFAULT_TRANSFORMATION_SETTINGS });
+    setError(null);
+    optionsRef.current.onSettingsChange?.({ ...DEFAULT_TRANSFORMATION_SETTINGS });
   }
-  return { faces, selected, target, settings, phase, error, uploading, uploadMessage, upload, remove, rename, select, selectTarget, updateSettings, control };
+  return { faces, selected, target, settings, error, uploading, uploadMessage, upload, remove, rename, select, selectTarget, updateSettings, reset };
 }
 export type FaceWorkspaceState = ReturnType<typeof useFaceWorkspace>;
