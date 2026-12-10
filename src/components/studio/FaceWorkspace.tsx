@@ -167,7 +167,7 @@ export function TransformationControls({ workspace, liveSession, onRestart, onSt
                   : "No transformed frames received."}
         </p>
         {live ? (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid gap-2">
             {faceChanged && <Button onClick={onRestart} disabled={!onRestart}><RotateCcw /> Restart with selected face</Button>}
             <Button variant={faceChanged ? "outline" : "destructive"} onClick={onStop} disabled={!onStop}><Square /> Stop live</Button>
           </div>

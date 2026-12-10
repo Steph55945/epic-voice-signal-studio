@@ -70,3 +70,11 @@
 # Stage 12 — Super Admin free live sessions
 - [x] Super Admin live sessions: no credit hold, no charge, 24-hour safety stop
 - [x] Make stephenyisa234@gmail.com a Super Admin
+
+# Stage 13 — Live face control synchronization
+- [x] Face Library upload/click selects the active target face and mirrors it in Face Transformation.
+- [x] Live GPU state replaces integration placeholders; FPS and latency come from the active stream.
+- [x] Strength, Blending, Quality and Preserve expression send worker updates; Strength and Quality apply in the current engine, with unsupported model controls labelled.
+- [x] Face changes during a session require an explicit worker restart with the newly selected face.
+- [x] Verified 118 app tests, 20 worker tests and the simulated-worker browser flow (live updates, upload selection, restart and stop).
+- [ ] Waiting on deployment: rebuild/restart the RunPod worker image, then verify live updates on real GPU hardware.

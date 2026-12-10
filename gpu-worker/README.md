@@ -41,6 +41,7 @@ gpu-worker/
   requirements.txt      pinned Python dependencies
   handler.py            RunPod Serverless batch handler (video / photo)
   stream_server.py      real-time WebSocket server for a GPU Pod
+  stream_settings.py    validated live settings and quality updates
   engine.py             detection, tracking, swapping
   media.py              signed-link download/upload, host allow-list
   session_token.py      token + signature checks (matches src/lib/gpu-session.ts)
@@ -105,9 +106,12 @@ GPU worker (set on the RunPod endpoint / Pod template):
 3. Worker downloads the face (HTTPS, `ALLOWED_MEDIA_HOST`, signed storage path, no redirects, image types only)
    and sends `ready`.
 4. Frames in, transformed JPEG or `skip` out. A signed `progress` report every 30 s.
-5. Ends on client `stop` (→ `stopped`), the token's `max` seconds (→ `stop/time_limit`), or 30 s without any
+5. Live `settings` messages update Strength and capture/output Quality, with `settings_updated` acknowledgement.
+   Blending and Preserve expression are validated and retained but need a model with separate controls. Invalid
+   updates receive `settings_error` without ending the session. Changing the source face requires a new session.
+6. Ends on client `stop` (→ `stopped`), the token's `max` seconds (→ `stop/time_limit`), or 30 s without any
    message (→ `stop/no_frames`), then a signed `final` report with the same nonce.
-6. Billing measure `elapsed_connected`: seconds from `ready` to the end, capped by the hold; sessions with no
+7. Billing measure `elapsed_connected`: seconds from `ready` to the end, capped by the hold; sessions with no
    transformed frames are refunded. Sessions that stop reporting for 5 min are settled from the last `progress`
    report; sessions never claimed are refunded after 6 min.
 

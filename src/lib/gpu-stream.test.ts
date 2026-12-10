@@ -16,7 +16,28 @@ describe("GPU stream protocol", () => {
   it("treats an unknown stop reason as the server closing the session", () => {
     expect(parseServerMessage('{"type":"stop","reason":"weird"}')).toEqual({ type: "stop", reason: "server_closed" });
   });
-  it("ignores malformed messages", () => {
+  it("builds a live settings update with quality and engine values", () => {
+    expect(buildSettingsMessage({ strength: 82, blending: 35, preserve_expression: false }, "high")).toEqual({
+      type: "settings",
+      quality: "high",
+      settings: { strength: 82, blending: 35, preserve_expression: false },
+    });
+  });
+  it("reads acknowledged live settings", () => {
+    expect(parseServerMessage('{"type":"settings_updated","quality":"low","settings":{"strength":60,"blending":45,"preserve_expression":true,"max_faces":1}}')).toEqual({
+      type: "settings_updated",
+      quality: "low",
+      settings: { strength: 60, blending: 45, preserve_expression: true },
+    });
+  });
+  it("keeps a rejected settings update separate from a terminal engine error", () => {
+    expect(parseServerMessage('{"type":"settings_error","message":"quality must be low, standard or high"}')).toEqual({
+      type: "settings_error",
+      message: "quality must be low, standard or high",
+    });
+  });
+  it("ignores malformed messages and incomplete settings acknowledgements", () => {
     expect(parseServerMessage("not json")).toEqual({ type: "unknown" });
+    expect(parseServerMessage('{"type":"settings_updated","quality":"high"}')).toEqual({ type: "unknown" });
   });
 });

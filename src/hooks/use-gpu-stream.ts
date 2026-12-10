@@ -10,6 +10,8 @@ export type GpuStreamStats = { sentFps: number; recvFps: number; latencyMs: numb
 export type SettingsSyncPhase = "idle" | "sending" | "applied" | "error";
 export type StartStreamArgs = { face: FaceAsset; userId: string; settings: TransformationSettings; quality: Quality; minutes: number };
 
+const SETTINGS_ACK_TIMEOUT_MS = 4000;
+
 const START_ERRORS: Record<Exclude<StartStreamResult, { ok: true }>["reason"], string> = {
   gpu_pending: "Live AI isn't switched on yet. A Super Admin must add the GPU keys and turn on GPU processing.",
   gpu_keys_missing: "GPU processing is on, but the real-time GPU server needs the RunPod API key, Pod ID and stream secret on the Admin page.",
@@ -47,6 +49,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
   const counts = useRef({ frames: 0, skipped: 0 });
   const mounted = useRef(true);
   const pendingRestart = useRef<StartStreamArgs | null>(null);
+  const settingsTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const startRef = useRef<((args: StartStreamArgs) => Promise<void>) | null>(null);
   const onFrameRef = useRef(opts.onFrame);
   onFrameRef.current = opts.onFrame;
@@ -58,6 +61,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     return () => {
       mounted.current = false;
       pendingRestart.current = null;
+      if (settingsTimer.current) clearTimeout(settingsTimer.current);
       handle.current?.stop();
       handle.current = null;
     };
@@ -74,6 +78,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     counts.current = { frames: 0, skipped: 0 };
     setError(null); setNotice(null); setSettingsError(null); setFramesReceived(0); setSkipped(0); setStartedAt(null);
     setStats({ sentFps: 0, recvFps: 0, latencyMs: null });
+    if (settingsTimer.current) clearTimeout(settingsTimer.current);
     setSettingsPhase("idle");
     setPhase("preparing");
     try {
@@ -108,11 +113,15 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
           onError: (msg) => { if (mounted.current) setError(msg); },
           onSettingsAck: () => {
             if (!mounted.current) return;
+            if (settingsTimer.current) clearTimeout(settingsTimer.current);
+            settingsTimer.current = null;
             setSettingsError(null);
             setSettingsPhase("applied");
           },
           onSettingsError: (msg) => {
             if (!mounted.current) return;
+            if (settingsTimer.current) clearTimeout(settingsTimer.current);
+            settingsTimer.current = null;
             setSettingsError(msg);
             setSettingsPhase("error");
           },
@@ -123,14 +132,16 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
             if (!mounted.current) return;
             setStartedAt(null);
             setActiveFace(null);
+            if (settingsTimer.current) clearTimeout(settingsTimer.current);
+            settingsTimer.current = null;
             setSettingsPhase("idle");
             setSettingsError(null);
             setStats({ sentFps: 0, recvFps: 0, latencyMs: null });
+            const restart = pendingRestart.current;
+            pendingRestart.current = null;
             if (reason === "error") { setPhase("error"); return; }
             setNotice(END_MESSAGES[reason] ?? null);
             setPhase("idle");
-            const restart = pendingRestart.current;
-            pendingRestart.current = null;
             if (restart && reason === "stopped") void startRef.current?.(restart);
           },
         },
@@ -165,8 +176,14 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
       settings.quality,
     ) ?? false;
     if (sent) {
+      if (settingsTimer.current) clearTimeout(settingsTimer.current);
       setSettingsError(null);
       setSettingsPhase("sending");
+      settingsTimer.current = setTimeout(() => {
+        if (!mounted.current) return;
+        setSettingsPhase("error");
+        setSettingsError("The worker did not confirm this update. Rebuild and restart the RunPod worker with live settings support, then retry.");
+      }, SETTINGS_ACK_TIMEOUT_MS);
     }
     return sent;
   }, []);
