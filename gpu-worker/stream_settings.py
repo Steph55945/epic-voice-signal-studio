@@ -22,7 +22,7 @@ def _percentage(raw: dict, key: str, fallback: float) -> float:
 @dataclass
 class Settings:
     strength: float = 0.75  # 0..1 mix of swapped face over the original face region
-    blending: float = 0.5  # Reserved for a model with a separate blending control.
+    blending: float = 0.5  # Face-edge feathering, applied after the model swap.
     preserve_expression: bool = True  # Reserved for a model with expression control.
     det_size: int = 640
     max_faces: int = 1  # faces to swap per frame (1 = tracked target only)

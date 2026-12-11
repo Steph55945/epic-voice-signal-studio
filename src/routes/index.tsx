@@ -2,11 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
-  Camera, CameraOff, ExternalLink, Maximize2, Radio, Sparkles, Cpu, Activity,
+  Camera, CameraOff, ImageIcon, ExternalLink, Maximize2, Radio, Sparkles, Cpu, Activity,
   RotateCw, FlipHorizontal, MonitorPlay, CheckCircle2, Circle, Square, Loader2,
 } from "lucide-react";
-import sampleOriginal from "@/assets/sample-original.jpg";
-import sampleTransformed from "@/assets/sample-transformed.jpg";
 import { StudioShell } from "@/components/studio/StudioShell";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -34,9 +32,9 @@ export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Epic Yo Studio — Face & voice workspace" },
-      { name: "description", content: "Desktop face and voice workspace with validated recordings, voice profiles, audio previews, microphone monitoring and live camera controls. AI processing awaits integration." },
+      { name: "description", content: "Desktop face and voice workspace with validated recordings, voice profiles, audio previews, microphone monitoring and live camera controls. Authenticated GPU face transformation uses private uploads and real returned camera frames." },
       { property: "og:title", content: "Epic Yo Studio — Face & voice workspace" },
-      { property: "og:description", content: "Prepare face and voice transformations in Epic Yo with live camera capture and microphone monitoring. AI processing and OBS await integration." },
+      { property: "og:description", content: "Prepare face and voice transformations in Epic Yo with live camera capture and microphone monitoring. Start authenticated GPU sessions with private face uploads and view actual transformed camera output." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -44,7 +42,7 @@ export const Route = createFileRoute("/")({
   component: Studio,
 });
 
-type Status = "idle" | "connecting" | "live" | "error";
+type Status = "idle" | "connecting" | "live" | "paused" | "error";
 
 const RESOLUTIONS = CAMERA_RESOLUTIONS;
 
@@ -83,7 +81,7 @@ function Studio() {
     },
   });
   const faceWorkspace = useFaceWorkspace({ onSettingsChange: stream.updateSettings });
-  const status: Status = stream.phase === "live" || stream.phase === "stopping" ? "live" : stream.phase === "preparing" || stream.phase === "connecting" ? "connecting" : stream.phase === "error" ? "error" : "idle";
+  const status: Status = stream.phase === "paused" ? "paused" : stream.phase === "live" && hasFrames ? "live" : stream.phase === "preparing" || stream.phase === "connecting" || stream.phase === "stopping" ? "connecting" : stream.phase === "error" ? "error" : "idle";
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     if (!stream.startedAt) return;
@@ -111,21 +109,26 @@ function Studio() {
   // Without a camera there is nothing to transform, so the GPU session (and its billing) ends too.
   const streamActive = stream.active;
   const stopStream = stream.stop;
-  useEffect(() => { if (!camOn && streamActive) stopStream(); }, [camOn, streamActive, stopStream]);
+  useEffect(() => { if (camera.phase !== "active" && streamActive) stopStream(); }, [camera.phase, streamActive, stopStream]);
 
   function startCamera(id = deviceId, resolution = res, frameRate = fps) {
     return camera.start({ deviceId: id, resolution, fps: frameRate });
   }
   function stopCamera() { camera.stop(); }
-  function goLive() {
-    if (stream.active) { stream.stop(); return; }
+  function startTransformation() {
     if (!session) { toast("Sign in to go live", { description: "Live AI sessions use credits from your account.", action: { label: "Sign in", onClick: () => { void navigate({ to: "/auth" }); } } }); return; }
-    if (!camOn) { toast("Turn on your camera first", { description: "The AI engine transforms your live camera feed." }); return; }
+    if (camera.phase !== "active") { toast("Turn on your camera first", { description: "The AI engine transforms your live camera feed." }); return; }
     if (!faceWorkspace.selected) { toast("Choose a face first", { description: "Select a face image in the face library." }); return; }
     outputPipeline.current?.reset();
     setHasFrames(false);
-    void stream.start({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
+    void (stream.phase === "paused" ? stream.resume : stream.start)({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
   }
+  function goLive() { if (stream.active) stream.stop(); else startTransformation(); }
+  useEffect(() => {
+    if (stream.phase !== "idle" && stream.phase !== "paused" && stream.phase !== "error") return;
+    outputPipeline.current?.reset(); setHasFrames(false);
+  }, [stream.phase]);
+
   function restartWithSelectedFace() {
     if (!session || !camOn || !faceWorkspace.selected) return;
     outputPipeline.current?.reset();
@@ -138,9 +141,9 @@ function Studio() {
   const elapsed = stream.startedAt ? Math.max(0, Math.floor((now - stream.startedAt) / 1000)) : 0;
   const time = stream.startedAt ? `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, "0")}` : "—";
   const streamBusy = stream.phase === "preparing" || stream.phase === "connecting" || stream.phase === "stopping";
-  const goLiveLabel = stream.phase === "preparing" ? "Preparing…" : stream.phase === "connecting" ? "Connecting…" : stream.phase === "stopping" ? "Stopping…" : live ? "Stop" : "Go live";
-  const GoLiveIcon = streamBusy ? Loader2 : live ? Square : Radio;
-  const outputSub = live ? (hasFrames ? `Live · ${stream.framesReceived.toLocaleString()} AI frames` : "Connected · Waiting for a face in view") : stream.phase === "connecting" ? "Connecting to the GPU…" : stream.phase === "preparing" ? "Uploading face image…" : stream.phase === "stopping" ? "Ending session…" : "Not streaming";
+  const goLiveLabel = stream.phase === "preparing" ? "Preparing…" : stream.phase === "connecting" ? "Connecting…" : stream.phase === "stopping" ? "Stopping…" : stream.active ? "Stop" : stream.phase === "paused" ? "Resume" : "Go live";
+  const GoLiveIcon = streamBusy ? Loader2 : stream.active ? Square : Radio;
+  const outputSub = stream.phase === "paused" ? "Paused · Session closed" : live ? (hasFrames ? `Live · ${stream.framesReceived.toLocaleString()} AI frames` : "Connected · Waiting for a face in view") : stream.phase === "connecting" ? "Connecting to the GPU…" : stream.phase === "preparing" ? "Preparing authenticated session…" : stream.phase === "stopping" ? "Ending session…" : "Not streaming";
 
   const header = (
     <>
@@ -172,7 +175,7 @@ function Studio() {
                 className={cn("h-full w-full object-contain", mirror && "-scale-x-100", !camOn && "opacity-0")}
                 style={{ filter: `brightness(${brightness}%) contrast(${contrast}%)` }}
               />
-              {!camOn && <Sample src={sampleOriginal} alt="Sample webcam view" action={<Button size="lg" onClick={() => startCamera()} disabled={cameraBusy || camera.phase === "unsupported"}><Camera /> {cameraBusy ? "Starting camera…" : "Turn on camera"}</Button>} />}
+              {!camOn && <div className="absolute inset-0 grid place-items-center bg-muted"><Button size="lg" onClick={() => startCamera()} disabled={cameraBusy || camera.phase === "unsupported"}><Camera />{cameraBusy ? "Starting camera…" : "Turn on camera"}</Button></div>}
             </Preview>
             <Preview
               label="AI Output"
@@ -181,11 +184,8 @@ function Studio() {
 
             >
               <canvas ref={outRef} className={cn("h-full w-full object-contain", !hasFrames && "opacity-0")} />
-              {!hasFrames && <>
-                <Sample src={sampleTransformed} alt="Illustrative AI avatar, not a live transformation" />
-                <span className="absolute bottom-3 left-3 right-3 rounded-md bg-background/90 px-3 py-2 text-xs text-muted-foreground">{live ? `No transformed frames yet${stream.skipped ? ` · ${stream.skipped} frames without a face` : ""}` : "Illustration only · No transformed frames received"}</span>
-              </>}
-              {live && !clean && (
+              {!hasFrames && <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-muted px-4 text-center text-muted-foreground"><ImageIcon className="h-8 w-8" /><p className="text-sm">{stream.phase === "paused" ? "Transformation paused" : stream.active ? `Waiting for transformed GPU frames${stream.skipped ? ` · ${stream.skipped} skipped` : ""}` : "No transformed frames received"}</p></div>}
+              {live && hasFrames && !clean && (
                 <span className="absolute left-3 top-3 flex items-center gap-1.5 rounded-md bg-destructive px-2 py-1 text-xs font-semibold text-destructive-foreground">
                   <span className="h-1.5 w-1.5 animate-live rounded-full bg-destructive-foreground" /> LIVE
                 </span>
@@ -295,7 +295,7 @@ function Studio() {
             </TabsList>
 
             <TabsContent value="ai" className="px-5 pb-5">
-              <TransformationControls workspace={faceWorkspace} liveSession={stream} onRestart={restartWithSelectedFace} onStop={stream.stop} />
+              <TransformationControls workspace={faceWorkspace} liveSession={stream} onStart={startTransformation} onPause={stream.pause} onResume={startTransformation} onRestart={restartWithSelectedFace} onStop={stream.stop} />
             </TabsContent>
 
             <TabsContent value="camera" className="space-y-6 px-5 pb-5">
@@ -383,16 +383,6 @@ function Preview({ label, sub, children, highlight, actions }: { label: string; 
   );
 }
 
-function Sample({ src, alt, action }: { src: string; alt: string; action?: React.ReactNode }) {
-  return (
-    <div className="absolute inset-0">
-      <img src={src} alt={alt} width={1280} height={720} className="h-full w-full object-cover opacity-50" />
-      <span className="absolute left-3 top-3 rounded-md bg-background/80 px-2 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur">Sample preview</span>
-      {action && <div className="absolute inset-0 grid place-items-center">{action}</div>}
-    </div>
-  );
-}
-
 function Conn({ label, ok, warn, okText = "", offText, warnText = "" }: { label: string; ok: boolean; warn?: boolean; okText?: string; offText: string; warnText?: string }) {
   return (
     <li className="flex items-center gap-3 text-sm">
@@ -405,6 +395,7 @@ function Conn({ label, ok, warn, okText = "", offText, warnText = "" }: { label:
 
 function StatusPill({ status, time }: { status: Status; time: string }) {
   const map = {
+    paused: ["Paused", "bg-muted text-muted-foreground"],
     idle: ["Offline", "bg-muted text-muted-foreground"],
     connecting: ["Connecting…", "bg-warning/15 text-warning"],
     live: [`Live · ${time}`, "bg-destructive/15 text-destructive"],

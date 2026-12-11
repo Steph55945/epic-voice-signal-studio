@@ -16,6 +16,7 @@ import cv2
 import numpy as np
 
 from stream_settings import Settings
+from face_blending import blend_face_edges
 
 PROVIDERS = ["CUDAExecutionProvider", "CPUExecutionProvider"]
 
@@ -119,6 +120,7 @@ class FaceEngine:
             out = frame_bgr
             for face in targets:
                 out = self.swapper.get(out, face, source, paste_back=True)
+        out = blend_face_edges(frame_bgr, out, [face.bbox for face in targets], settings.blending)
         if settings.strength < 1.0:
             out = cv2.addWeighted(out, settings.strength, frame_bgr, 1.0 - settings.strength, 0)
         return out, len(targets)

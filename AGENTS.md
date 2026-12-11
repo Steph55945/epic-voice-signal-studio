@@ -56,3 +56,9 @@ use the editor.
 - The GPU worker image is built and pushed to GHCR only by .github/workflows/publish-gpu-worker.yml (context gpu-worker/, built-in GITHUB_TOKEN), so image publishing never needs stored registry secrets.
 - Free/unlimited live sessions come only from the super_admin role checked server-side (is_super_admin + reserve_job_credits "unlimited"), never from an email list in code, so nobody can grant themselves free GPU time; their safety stop is SUPER_ADMIN_STREAM_MAX_MINUTES in src/lib/stream-billing.ts.
 - GPU keys are saved from the Admin page only via saveIntegrationKeys (Super Admin check, AES-GCM with INTEGRATIONS_ENCRYPTION_KEY into service_role-only integration_secrets) and read via integrationValues; the browser only learns presence plus non-secret IDs/URL, so credentials never leave the server.
+
+## Live face workflow
+- Store authenticated private uploads on FaceAsset.storagePath before selecting them; blob URLs are previews only, so session starts never fetch local/sample images.
+- Face panel actions use useGpuStream, not preparation state; pause closes the session and resume reserves a new session, so billing remains based on signed worker reports.
+- Mark transformation live only after a decoded GPU frame; enable Blending only on a worker advertising the capability, so older deployments cannot imply unsupported processing.
+- Face-edge blending lives in gpu-worker/face_blending.py and combines real swapped pixels with the original at target boundaries; keep it separate from capture and transport for numeric testing.

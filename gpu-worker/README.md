@@ -43,6 +43,7 @@ gpu-worker/
   stream_server.py      real-time WebSocket server for a GPU Pod
   stream_settings.py    validated live settings and quality updates
   engine.py             detection, tracking, swapping
+  face_blending.py      tested face-edge feathering of actual swapped pixels
   media.py              signed-link download/upload, host allow-list
   session_token.py      token + signature checks (matches src/lib/gpu-session.ts)
   test_input.json       template for `python handler.py --test_input` (needs real signed links)
@@ -107,7 +108,8 @@ GPU worker (set on the RunPod endpoint / Pod template):
    and sends `ready`.
 4. Frames in, transformed JPEG or `skip` out. A signed `progress` report every 30 s.
 5. Live `settings` messages update Strength and capture/output Quality, with `settings_updated` acknowledgement.
-   Blending and Preserve expression are validated and retained but need a model with separate controls. Invalid
+   Workers with `ready.capabilities: ["blending"]` apply Blending as face-edge feathering after the actual
+   model swap. Older workers leave the UI control unavailable. Preserve expression is unavailable. Invalid
    updates receive `settings_error` without ending the session. Changing the source face requires a new session.
 6. Ends on client `stop` (→ `stopped`), the token's `max` seconds (→ `stop/time_limit`), or 30 s without any
    message (→ `stop/no_frames`), then a signed `final` report with the same nonce.
@@ -115,4 +117,7 @@ GPU worker (set on the RunPod endpoint / Pod template):
    transformed frames are refunded. Sessions that stop reporting for 5 min are settled from the last `progress`
    report; sessions never claimed are refunded after 6 min.
 
-Any image built before this change speaks the old protocol and will be refused by the app: rebuild and redeploy.
+The app remains compatible with workers without the Blending capability. No worker has been redeployed
+for this workflow change. The configured GPU health endpoint currently returns HTTP 404, so real GPU
+output and final credit settlement remain unverified. Pause sends `stop` and closes the session; Resume
+uses a new authenticated session and a new reservation. Billing continues to use signed worker reports.

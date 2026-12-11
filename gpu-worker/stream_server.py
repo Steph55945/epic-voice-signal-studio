@@ -178,7 +178,7 @@ async def session(ws) -> None:
             quality_name = "standard"
         quality = JPEG_QUALITY[quality_name]
 
-        await _send(ws, {"type": "ready"})
+        await _send(ws, {"type": "ready", "capabilities": ["blending"]})
         started = time.monotonic()
         deadline = started + float(claims["max"])
         heartbeat = asyncio.create_task(send_heartbeats())

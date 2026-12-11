@@ -80,8 +80,8 @@
 - [ ] Waiting on deployment: rebuild/restart the RunPod worker image, then verify live updates on real GPU hardware.
 
 # Stage 14 — Real face transformation workflow
-- [ ] Upload authenticated private face images immediately and retain Storage paths on assets.
-- [ ] Connect panel Start/Pause/Resume/Stop to real GPU transport with cleanup and existing signed billing.
-- [ ] Remove sample detections and production output illustrations; report actual capabilities/errors.
-- [ ] Verify necessary worker blending support without redeploying the worker.
-- [ ] Verify real authenticated upload → GPU → transformed output → settlement end-to-end (no stubs).
+- [x] Upload authenticated private face images immediately and retain Storage paths on assets.
+- [x] Connect panel Start/Pause/Resume/Stop to real GPU transport with cleanup and existing signed billing.
+- [x] Remove sample detections and production output illustrations; report actual capabilities/errors.
+- [x] Necessary worker blending implementation verified numerically (3 tests); no worker redeployment performed.
+- [ ] Blocked: configured RunPod /health returns HTTP 404. Real authenticated upload and camera verified; GPU transformed output and signed settlement remain unverified until a working endpoint is available.
