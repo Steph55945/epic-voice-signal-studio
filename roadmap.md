@@ -84,4 +84,5 @@
 - [x] Connect panel Start/Pause/Resume/Stop to real GPU transport with cleanup and existing signed billing.
 - [x] Remove sample detections and production output illustrations; report actual capabilities/errors.
 - [x] Necessary worker blending implementation verified numerically (3 tests); no worker redeployment performed.
+- [x] Verification: 126 app tests and 23 worker tests pass; preview builds successfully; real private upload and selected face verified on desktop/mobile with no horizontal overflow; mobile test upload removed.
 - [ ] Blocked: configured RunPod /health returns HTTP 404. Real authenticated upload and camera verified; GPU transformed output and signed settlement remain unverified until a working endpoint is available.
