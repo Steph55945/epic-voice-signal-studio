@@ -79,7 +79,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     if (busy.current || handle.current) return;
     const video = opts.videoRef.current;
     if (!opts.signedIn) { setError("Sign in before starting a GPU session."); return; }
-    if (!video || video.readyState < 2) { setError("Start the camera and wait for live video first."); return; }
+    if (!video || video.readyState < 2 || video.videoWidth <= 0 || video.videoHeight <= 0) { setError("Start the camera and wait for live video first."); return; }
     if (!args.face.storagePath || !isOwnMediaPath(args.userId, args.face.storagePath)) { setError("Upload a real face image to your account before starting."); return; }
     busy.current = true;
     stopRequested.current = false; pauseRequested.current = false;

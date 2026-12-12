@@ -86,3 +86,9 @@
 - [x] Necessary worker blending implementation verified numerically (3 tests); no worker redeployment performed.
 - [x] Verification: 126 app tests and 23 worker tests pass; preview builds successfully; real private upload and selected face verified on desktop/mobile with no horizontal overflow; mobile test upload removed.
 - [ ] Blocked: configured RunPod /health returns HTTP 404. Real authenticated upload and camera verified; GPU transformed output and signed settlement remain unverified until a working endpoint is available.
+
+# Live Studio aspect ratio
+- [x] Replace forced frame shapes in the active stream with proportional quality bounds and actual dimension metadata.
+- [x] Keep GPU-returned dimensions and contained output rendering without changing the worker or connection.
+- [ ] Verify portrait 720 × 1280 capture, quality changes, landscape and square regression tests.
+- [ ] Visually verify actual authenticated RunPod output alongside the portrait camera.

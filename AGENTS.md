@@ -58,6 +58,7 @@ use the editor.
 - GPU keys are saved from the Admin page only via saveIntegrationKeys (Super Admin check, AES-GCM with INTEGRATIONS_ENCRYPTION_KEY into service_role-only integration_secrets) and read via integrationValues; the browser only learns presence plus non-secret IDs/URL, so credentials never leave the server.
 
 ## Live face workflow
+- Treat GPU quality dimensions as bounds; fit native camera frames proportionally and retain decoded output dimensions, so portrait, landscape and square streams never stretch.
 - Store authenticated private uploads on FaceAsset.storagePath before selecting them; blob URLs are previews only, so session starts never fetch local/sample images.
 - Face panel actions use useGpuStream, not preparation state; pause closes the session and resume reserves a new session, so billing remains based on signed worker reports.
 - Mark transformation live only after a decoded GPU frame; enable Blending only on a worker advertising the capability, so older deployments cannot imply unsupported processing.

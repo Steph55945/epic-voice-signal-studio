@@ -13,7 +13,7 @@ const face: FaceAsset = { id: "real", name: "Real face", url: "blob:preview", wi
 let handlers: StreamHandlers;
 const args = { face, userId, settings: DEFAULT_TRANSFORMATION_SETTINGS, quality: "standard" as const, minutes: 10 };
 function workspace() {
-  const video = { readyState: 4 } as HTMLVideoElement;
+  const video = { readyState: 4, videoWidth: 720, videoHeight: 1280 } as HTMLVideoElement;
   const onFrame = vi.fn();
   return { ...renderHook(() => useGpuStream({ videoRef: { current: video }, onFrame, signedIn: true })), onFrame };
 }
@@ -28,6 +28,13 @@ beforeEach(() => {
   mocks.update.mockReturnValue(true);
 });
 describe("real GPU session lifecycle", () => {
+  it("does not reserve a session before camera dimensions are available", async () => {
+    const video = { readyState: 4, videoWidth: 0, videoHeight: 0 } as HTMLVideoElement;
+    const { result } = renderHook(() => useGpuStream({ videoRef: { current: video }, onFrame: vi.fn(), signedIn: true }));
+    await act(async () => { await result.current.start(args); });
+    expect(mocks.start).not.toHaveBeenCalled();
+    expect(result.current.error).toContain("wait for live video");
+  });
   it("passes the private face path, duration and quality to the authenticated session function", async () => {
     const { result } = workspace();
     await act(async () => { await result.current.start(args); });

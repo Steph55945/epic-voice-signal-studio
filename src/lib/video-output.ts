@@ -10,6 +10,8 @@ export class VideoOutputPipeline {
     if (!this.context || width <= 0 || height <= 0) return false;
     if (this.canvas.width !== width) this.canvas.width = width;
     if (this.canvas.height !== height) this.canvas.height = height;
+    this.canvas.style.aspectRatio = `${width} / ${height}`;
+    this.canvas.style.objectFit = "contain";
     this.context.drawImage(frame, 0, 0, width, height);
     return true;
   }

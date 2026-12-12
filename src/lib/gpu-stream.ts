@@ -24,6 +24,18 @@ export const QUALITY_PRESETS: Record<Quality, { width: number; height: number; f
   high: { width: 1280, height: 720, fps: 25, jpeg: 0.85, label: "High · 720p · most detail" },
 };
 
+export type FrameDimensions = { width: number; height: number };
+
+/** Preset dimensions are bounds, never the camera's forced shape. Do not upscale. */
+export function fitFrameDimensions(sourceWidth: number, sourceHeight: number, quality: Quality): FrameDimensions {
+  if (!Number.isFinite(sourceWidth) || !Number.isFinite(sourceHeight) || sourceWidth <= 0 || sourceHeight <= 0) {
+    throw new Error("Wait for the camera's frame dimensions before starting the GPU session.");
+  }
+  const bounds = QUALITY_PRESETS[quality];
+  const scale = Math.min(1, bounds.width / sourceWidth, bounds.height / sourceHeight);
+  return { width: Math.max(1, Math.round(sourceWidth * scale)), height: Math.max(1, Math.round(sourceHeight * scale)) };
+}
+
 /** Face settings forwarded to the engine (stream_settings.py Settings.from_input). */
 export type StreamSettings = { strength: number; blending: number; preserve_expression: boolean };
 
@@ -80,22 +92,22 @@ export function parseServerMessage(text: string): ServerMessage {
   }
 }
 
-export function buildInitMessage(opts: { sessionId: string; accessToken: string; quality: Quality; faceImageUrl: string; settings: StreamSettings }) {
-  const preset = QUALITY_PRESETS[opts.quality];
+export function buildInitMessage(opts: { sessionId: string; accessToken: string; quality: Quality; faceImageUrl: string; settings: StreamSettings; sourceWidth: number; sourceHeight: number }) {
+  const dimensions = fitFrameDimensions(opts.sourceWidth, opts.sourceHeight, opts.quality);
   return {
     type: "init" as const,
     session_id: opts.sessionId,
     access_token: opts.accessToken,
     quality: opts.quality,
     face_image_url: opts.faceImageUrl,
-    width: preset.width,
-    height: preset.height,
+    width: dimensions.width,
+    height: dimensions.height,
     settings: opts.settings,
   };
 }
 
-export function buildSettingsMessage(settings: StreamSettings, quality: Quality) {
-  return { type: "settings" as const, quality, settings };
+export function buildSettingsMessage(settings: StreamSettings, quality: Quality, dimensions?: FrameDimensions) {
+  return { type: "settings" as const, quality, settings, ...dimensions };
 }
 
 export type StreamHandlers = {
@@ -125,10 +137,13 @@ export function startGpuStream(opts: {
 }) {
   if (!/^wss:\/\//.test(opts.endpoint)) throw new Error("The GPU server address must use a secure connection.");
   let preset = QUALITY_PRESETS[opts.quality];
+  let quality = opts.quality;
+  let settings = opts.settings;
+  const initialDimensions = fitFrameDimensions(opts.video.videoWidth, opts.video.videoHeight, quality);
 
   const canvas = document.createElement("canvas");
-  canvas.width = preset.width;
-  canvas.height = preset.height;
+  canvas.width = initialDimensions.width;
+  canvas.height = initialDimensions.height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Camera frame capture is unavailable in this browser.");
   const ws = new WebSocket(opts.endpoint);
@@ -168,7 +183,10 @@ export function startGpuStream(opts: {
 
   ws.onopen = () => {
     if (ended || stopping) { ws.close(); return; }
-    ws.send(JSON.stringify(buildInitMessage(opts)));
+    const init = buildInitMessage({ ...opts, sourceWidth: opts.video.videoWidth, sourceHeight: opts.video.videoHeight });
+    canvas.width = init.width;
+    canvas.height = init.height;
+    ws.send(JSON.stringify(init));
   };
 
   ws.onmessage = async (ev) => {
@@ -186,8 +204,9 @@ export function startGpuStream(opts: {
       } else if (msg.type === "settings_updated") {
         const previousFps = preset.fps;
         preset = QUALITY_PRESETS[msg.quality];
-        canvas.width = preset.width;
-        canvas.height = preset.height;
+        quality = msg.quality;
+        settings = msg.settings;
+        syncDimensions();
         if (timer && previousFps !== preset.fps) {
           clearInterval(timer);
           timer = setInterval(sendFrame, 1000 / preset.fps);
@@ -242,10 +261,20 @@ export function startGpuStream(opts: {
     finish(endReason);
   };
 
+  function syncDimensions() {
+    const dimensions = fitFrameDimensions(opts.video.videoWidth, opts.video.videoHeight, quality);
+    if (canvas.width === dimensions.width && canvas.height === dimensions.height) return;
+    canvas.width = dimensions.width;
+    canvas.height = dimensions.height;
+    // The existing worker reads the JPEG shape; metadata also reflects quality/orientation changes.
+    ws.send(JSON.stringify(buildSettingsMessage(settings, quality, dimensions)));
+  }
+
   function sendFrame() {
     if (ended || stopping || ws.readyState !== WebSocket.OPEN || inflight > 2 || opts.video.readyState < 2) return;
-    if (!ctx) return;
-    ctx.drawImage(opts.video, 0, 0, preset.width, preset.height);
+    if (!ctx || opts.video.videoWidth <= 0 || opts.video.videoHeight <= 0) return;
+    syncDimensions();
+    ctx.drawImage(opts.video, 0, 0, canvas.width, canvas.height);
     canvas.toBlob((b) => {
       if (!b || ended || stopping || ws.readyState !== WebSocket.OPEN || !timer) return;
       ws.send(b);
@@ -260,7 +289,8 @@ export function startGpuStream(opts: {
     /** Sends validated-by-the-worker live settings. The acknowledgement updates capture quality. */
     update(settings: StreamSettings, quality: Quality) {
       if (ended || stopping || ws.readyState !== WebSocket.OPEN) return false;
-      ws.send(JSON.stringify(buildSettingsMessage(settings, quality)));
+      if (opts.video.videoWidth <= 0 || opts.video.videoHeight <= 0) return false;
+      ws.send(JSON.stringify(buildSettingsMessage(settings, quality, fitFrameDimensions(opts.video.videoWidth, opts.video.videoHeight, quality))));
       return true;
     },
     /** Sends an explicit stop so the server ends and reports the session, then closes the socket. */
