@@ -31,7 +31,7 @@ function Media({ camera, live, filter, mirror, primaryRef, label }: {
   }, [camera.stream, primaryRef]);
   return (
     <>
-      <video ref={ref} muted playsInline aria-label={label} className={cn("absolute inset-0 h-full w-full object-cover", mirror && "-scale-x-100", !live && "hidden")} style={{ filter }} />
+      <video ref={ref} muted playsInline aria-label={label} className={cn("absolute inset-0 h-full w-full object-contain", mirror && "-scale-x-100", !live && "hidden")} style={{ filter }} />
       {!live && <img src={sampleOriginal} alt={label} className={cn("absolute inset-0 h-full w-full object-cover", mirror && "-scale-x-100")} style={{ filter }} />}
     </>
   );

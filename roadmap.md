@@ -90,5 +90,6 @@
 # Live Studio aspect ratio
 - [x] Replace forced frame shapes in the active stream with proportional quality bounds and actual dimension metadata.
 - [x] Keep GPU-returned dimensions and contained output rendering without changing the worker or connection.
-- [ ] Verify portrait 720 × 1280 capture, quality changes, landscape and square regression tests.
-- [ ] Visually verify actual authenticated RunPod output alongside the portrait camera.
+- [x] Verify portrait 720 × 1280 capture and regression tests for quality changes, landscape and square frames (143 app tests pass; build OK).
+- [ ] Visually verify actual authenticated RunPod output alongside the portrait camera — blocked: the unchanged endpoint's /health returns HTTP 404, so the authenticated session cannot open.
+- [x] Remove camera cropping from Effects and Streaming previews; visually verified 720 × 1280 input on both pages and phone Streaming without overflow or page errors.

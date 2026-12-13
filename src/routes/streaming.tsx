@@ -90,7 +90,7 @@ function StreamingPage() {
             <div className="grid gap-4 md:grid-cols-2">
               <figure className="space-y-2">
                 <div className="stage relative aspect-video overflow-hidden rounded-xl border border-border">
-                  <video ref={video} muted playsInline aria-label="Camera input" className={cn("absolute inset-0 h-full w-full object-cover -scale-x-100", !camOn && "hidden")} />
+                  <video ref={video} muted playsInline aria-label="Camera input" className={cn("absolute inset-0 h-full w-full object-contain -scale-x-100", !camOn && "hidden")} />
                   {!camOn && (
                     <div className="absolute inset-0 grid place-items-center p-4 text-center">
                       <div className="space-y-3">
