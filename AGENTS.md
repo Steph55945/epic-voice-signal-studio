@@ -63,3 +63,4 @@ use the editor.
 - Face panel actions use useGpuStream, not preparation state; pause closes the session and resume reserves a new session, so billing remains based on signed worker reports.
 - Mark transformation live only after a decoded GPU frame; enable Blending only on a worker advertising the capability, so older deployments cannot imply unsupported processing.
 - Face-edge blending lives in gpu-worker/face_blending.py and combines real swapped pixels with the original at target boundaries; keep it separate from capture and transport for numeric testing.
+- Mix aligned face deltas once; default to the full model swap.

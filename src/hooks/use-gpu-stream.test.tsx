@@ -38,8 +38,8 @@ describe("real GPU session lifecycle", () => {
   it("passes the private face path, duration and quality to the authenticated session function", async () => {
     const { result } = workspace();
     await act(async () => { await result.current.start(args); });
-    expect(mocks.start).toHaveBeenCalledWith({ data: { facePath: face.storagePath, estimatedMinutes: 10, quality: "standard", settings: { strength: 75, blending: 50, preserveExpression: true } } });
-    expect(mocks.transport).toHaveBeenCalledWith(expect.objectContaining({ endpoint: "wss://gpu/ws", accessToken: "signed-session", faceImageUrl: "https://storage/signed" }));
+    expect(mocks.start).toHaveBeenCalledWith({ data: { facePath: face.storagePath, estimatedMinutes: 10, quality: "standard", settings: { strength: 100, blending: 0, preserveExpression: false } } });
+    expect(mocks.transport).toHaveBeenCalledWith(expect.objectContaining({ endpoint: "wss://gpu/ws", accessToken: "signed-session", faceImageUrl: "https://storage/signed", settings: { strength: 100, blending: 0, preserve_expression: false } }));
   });
   it("never marks ready as a successful transformation before a real output frame", async () => {
     const { result, onFrame } = workspace();
@@ -69,9 +69,9 @@ describe("real GPU session lifecycle", () => {
     const { result, unmount } = workspace();
     await act(async () => { await result.current.start(args); });
     act(() => result.current.updateSettings({ ...DEFAULT_TRANSFORMATION_SETTINGS, strength: 82, blending: 35 }));
-    expect(mocks.update).toHaveBeenCalledWith({ strength: 82, blending: 35, preserve_expression: true }, "standard");
+    expect(mocks.update).toHaveBeenCalledWith({ strength: 82, blending: 35, preserve_expression: false }, "standard");
     expect(result.current.settingsPhase).toBe("sending");
-    act(() => handlers.onSettingsAck?.({ strength: 82, blending: 35, preserve_expression: true }, "standard"));
+    act(() => handlers.onSettingsAck?.({ strength: 82, blending: 35, preserve_expression: false }, "standard"));
     expect(result.current.settingsPhase).toBe("applied");
     unmount();
     expect(mocks.stop).toHaveBeenCalledTimes(1);

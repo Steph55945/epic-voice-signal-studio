@@ -108,8 +108,13 @@ GPU worker (set on the RunPod endpoint / Pod template):
    and sends `ready`.
 4. Frames in, transformed JPEG or `skip` out. A signed `progress` report every 30 s.
 5. Live `settings` messages update Strength and capture/output Quality, with `settings_updated` acknowledgement.
-   Workers with `ready.capabilities: ["blending"]` apply Blending as face-edge feathering after the actual
-   model swap. Older workers leave the UI control unavailable. Preserve expression is unavailable. Invalid
+   Workers with `ready.capabilities: ["blending"]` apply Blending as inward feathering of the actual
+   model-aligned changed-pixel contour, not a rectangular mask or whole-frame blend. Strength scales
+   that face delta once; defaults are 100% Strength and 0% extra Blending, preserving the complete
+   InsightFace `paste_back=True` composite and landmark alignment. No sharpening, skin blur or new
+   alignment transform is added. Interior detail and target pose/expression remain model-dependent.
+   Older workers leave the UI control unavailable. Independent Preserve expression is unavailable;
+   requesting `preserve_expression: true` is rejected rather than silently acknowledged. Invalid
    updates receive `settings_error` without ending the session. Changing the source face requires a new session.
 6. Ends on client `stop` (→ `stopped`), the token's `max` seconds (→ `stop/time_limit`), or 30 s without any
    message (→ `stop/no_frames`), then a signed `final` report with the same nonce.
@@ -118,6 +123,9 @@ GPU worker (set on the RunPod endpoint / Pod template):
    report; sessions never claimed are refunded after 6 min.
 
 The app remains compatible with workers without the Blending capability. No worker has been redeployed
-for this workflow change. The configured GPU health endpoint currently returns HTTP 404, so real GPU
-output and final credit settlement remain unverified. Pause sends `stop` and closes the session; Resume
+for these quality changes. The owner reports the existing live stream and portrait output now work;
+updated worker quality has not been verified on real GPU hardware or a real camera. The existing
+GHCR publishing workflow builds images on main-branch worker changes but does not deploy a Pod.
+Test an explicitly selected updated image on the existing Pod while retaining its volume, port,
+secrets and model before claiming live quality improvement. Pause sends `stop` and closes the session; Resume
 uses a new authenticated session and a new reservation. Billing continues to use signed worker reports.

@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { prepareTransformation, transformationTransition, validateFaceFile, validateFaceDimensions, type FaceAsset, type DetectedFace } from "./face-transformation";
+import { DEFAULT_TRANSFORMATION_SETTINGS, prepareTransformation, transformationTransition, validateFaceFile, validateFaceDimensions, type FaceAsset, type DetectedFace } from "./face-transformation";
 
 describe("Face workspace preparation", () => {
+  it("defaults to the full model composite without extra blending or unsupported expression control", () => {
+    expect(DEFAULT_TRANSFORMATION_SETTINGS).toEqual({ strength: 100, blending: 0, quality: "standard", preserveExpression: false });
+  });
   it("never enters a processing or successful state without an integrated engine", () => {
     expect(transformationTransition("idle", "start")).toBe("awaiting-engine");
     expect(transformationTransition("awaiting-engine", "pause")).toBe("paused");

@@ -21,9 +21,9 @@ def _percentage(raw: dict, key: str, fallback: float) -> float:
 
 @dataclass
 class Settings:
-    strength: float = 0.75  # 0..1 mix of swapped face over the original face region
-    blending: float = 0.5  # Face-edge feathering, applied after the model swap.
-    preserve_expression: bool = True  # Reserved for a model with expression control.
+    strength: float = 1.0  # Full model-composited swap by default; attenuate only its face delta.
+    blending: float = 0.0  # Opt-in inward feathering of the aligned model boundary.
+    preserve_expression: bool = False  # No independent expression control in inswapper_128.
     det_size: int = 640
     max_faces: int = 1  # faces to swap per frame (1 = tracked target only)
 
@@ -34,6 +34,8 @@ class Settings:
         preserve = raw.get("preserve_expression", base.preserve_expression)
         if not isinstance(preserve, bool):
             raise ValueError("preserve_expression must be true or false")
+        if preserve:
+            raise ValueError("preserve_expression is unavailable with the current InsightFace model; use false")
         try:
             max_faces = int(raw.get("max_faces", base.max_faces))
         except (TypeError, ValueError) as exc:

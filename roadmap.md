@@ -93,3 +93,10 @@
 - [x] Verify portrait 720 × 1280 capture and regression tests for quality changes, landscape and square frames (143 app tests pass; build OK).
 - [ ] Visually verify actual authenticated RunPod output alongside the portrait camera — blocked: the unchanged endpoint's /health returns HTTP 404, so the authenticated session cannot open.
 - [x] Remove camera cropping from Effects and Streaming previews; visually verified 720 × 1280 input on both pages and phone Streaming without overflow or page errors.
+
+# GPU face quality
+- [x] Replace rectangular masking and global strength mixing with one face-local attenuation of the model-aligned composite; keep full-strength defaults.
+- [x] Preserve existing model alignment, natural interior detail and unchanged background; explicitly reject unsupported independent expression control.
+- [x] Verify 34 worker tests and 144 app tests, including real engine-path configuration with stubbed inference, unchanged backgrounds and portrait proportions; build OK.
+- [x] Check actual Studio defaults, strength adjustment and reset in Chromium; unsupported expression control is off and disabled, with no page errors or GPU session started.
+- [ ] Updated worker deployment and real-camera visual quality verification; no deployment or GPU spend initiated in this request.

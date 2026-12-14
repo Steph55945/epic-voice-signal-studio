@@ -119,10 +119,10 @@ class FaceEngine:
                 return frame_bgr, 0
             out = frame_bgr
             for face in targets:
-                out = self.swapper.get(out, face, source, paste_back=True)
-        out = blend_face_edges(frame_bgr, out, [face.bbox for face in targets], settings.blending)
-        if settings.strength < 1.0:
-            out = cv2.addWeighted(out, settings.strength, frame_bgr, 1.0 - settings.strength, 0)
+                # Preserve InsightFace's landmark alignment and its own paste-back
+                # compositing. Apply controls once to this face's real model delta.
+                swapped = self.swapper.get(out, face, source, paste_back=True)
+                out = blend_face_edges(out, swapped, [face.bbox], settings.blending, settings.strength)
         return out, len(targets)
 
 

@@ -18,7 +18,7 @@ describe("face workspace live settings", () => {
     const { result } = renderHook(() => useFaceWorkspace({ onSettingsChange }));
     act(() => result.current.updateSettings({ strength: 82 }));
     expect(result.current.settings.strength).toBe(82);
-    expect(onSettingsChange).toHaveBeenCalledWith({ strength: 82, blending: 50, quality: "standard", preserveExpression: true });
+    expect(onSettingsChange).toHaveBeenCalledWith({ strength: 82, blending: 0, quality: "standard", preserveExpression: false });
   });
 
   it("sends Quality together with the current Strength and Blending", () => {
@@ -26,7 +26,7 @@ describe("face workspace live settings", () => {
     const { result } = renderHook(() => useFaceWorkspace({ onSettingsChange }));
     act(() => result.current.updateSettings({ strength: 60, blending: 45 }));
     act(() => result.current.updateSettings({ quality: "high" }));
-    expect(onSettingsChange).toHaveBeenLastCalledWith({ strength: 60, blending: 45, quality: "high", preserveExpression: true });
+    expect(onSettingsChange).toHaveBeenLastCalledWith({ strength: 60, blending: 45, quality: "high", preserveExpression: false });
   });
 
   it("uploads before selecting and retains the private path separately from the preview", async () => {

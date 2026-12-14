@@ -3,7 +3,7 @@ export type FaceAsset = { id: string; name: string; url: string; width: number; 
 export type DetectedFace = { id: string; thumbnailUrl: string; label: string; sample: boolean };
 export type TransformationSettings = { strength: number; blending: number; quality: "low" | "standard" | "high"; preserveExpression: boolean };
 export type TransformationPhase = "idle" | "awaiting-engine" | "paused" | "stopped";
-export const DEFAULT_TRANSFORMATION_SETTINGS: TransformationSettings = { strength: 75, blending: 50, quality: "standard", preserveExpression: true };
+export const DEFAULT_TRANSFORMATION_SETTINGS: TransformationSettings = { strength: 100, blending: 0, quality: "standard", preserveExpression: false };
 export const FACE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024;
 
 export function validateFaceFile(file: Pick<File, "type" | "size">): string | null {
