@@ -308,7 +308,7 @@ function Studio() {
             </TabsList>
 
             <TabsContent value="ai" className="px-5 pb-5">
-              <TransformationControls workspace={faceWorkspace} liveSession={stream} onStart={startTransformation} onPause={stream.pause} onResume={startTransformation} onRestart={restartWithSelectedFace} onStop={stream.stop} />
+              <TransformationControls workspace={faceWorkspace} liveSession={stream} engine={engine} onStart={startTransformation} onPause={stream.pause} onResume={startTransformation} onRestart={restartWithSelectedFace} onStop={stream.stop} />
             </TabsContent>
 
             <TabsContent value="camera" className="space-y-6 px-5 pb-5">
