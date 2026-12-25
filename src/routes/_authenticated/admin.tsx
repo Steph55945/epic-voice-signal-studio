@@ -269,7 +269,14 @@ function IntegrationKeysForm({ idPrefix, fields, has, visible, disabled }: {
     setBusy(true);
     try {
       const res = await saveFn({ data: values });
-      if (!res.ok) { toast.error(res.reason === "storage_unavailable" ? "Secure key storage isn't ready yet." : "Couldn't save the keys. Try again."); return; }
+      if (!res.ok) {
+        if (res.reason === "storage_unavailable") toast.error("Secure key storage isn't ready yet.");
+        else {
+          const details = [res.errorCode ? "database code " + res.errorCode : null, res.projectRef ? "Supabase project " + res.projectRef : null].filter(Boolean).join(" · ");
+          toast.error(details ? "Save failed — " + details : "Couldn't save the keys. Try again.");
+        }
+        return;
+      }
       toast.success("Keys saved securely");
       setForm({});
       void queryClient.invalidateQueries({ queryKey: ["admin", "integrations"] });
