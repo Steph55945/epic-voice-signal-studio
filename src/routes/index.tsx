@@ -71,10 +71,13 @@ function Studio() {
   // Display only: the server re-checks the Super Admin role before skipping the credit hold.
   const { data: account } = useQuery({ ...accountQuery(session?.user.id ?? ""), enabled: !!session });
   const isSuperAdmin = !!account?.isSuperAdmin;
+  const joyAiEndpoint = import.meta.env.VITE_JOYAI_WS_URL ?? "";
+  const [engine, setEngine] = useState<"inswapper" | "joyai">("inswapper");
   const [hasFrames, setHasFrames] = useState(false);
   const stream = useGpuStream({
     videoRef,
     signedIn: !!session,
+    joyAiEndpoint,
     onFrame: (bmp) => {
       if (outputPipeline.current?.receiveFrame(bmp, bmp.width, bmp.height)) setHasFrames(true);
       bmp.close();
@@ -119,9 +122,10 @@ function Studio() {
     if (!session) { toast("Sign in to go live", { description: "Live AI sessions use credits from your account.", action: { label: "Sign in", onClick: () => { void navigate({ to: "/auth" }); } } }); return; }
     if (camera.phase !== "active") { toast("Turn on your camera first", { description: "The AI engine transforms your live camera feed." }); return; }
     if (!faceWorkspace.selected) { toast("Choose a face first", { description: "Select a face image in the face library." }); return; }
+    if (engine === "joyai" && !joyAiEndpoint) { toast("JoyAI is not configured", { description: "The app needs its VITE_JOYAI_WS_URL setting before JoyAI can connect." }); return; }
     outputPipeline.current?.reset();
     setHasFrames(false);
-    void (stream.phase === "paused" ? stream.resume : stream.start)({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
+    void (stream.phase === "paused" ? stream.resume : stream.start)({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes, engine });
   }
   function goLive() { if (stream.active) stream.stop(); else startTransformation(); }
   useEffect(() => {
@@ -214,7 +218,16 @@ function Studio() {
                 <GoLiveIcon className={cn(streamBusy && "animate-spin motion-reduce:animate-none")} /> {goLiveLabel}
               </Button>
               {isSuperAdmin ? (
-                <span className="flex h-14 items-center rounded-md border border-input px-3 text-sm text-muted-foreground" title="Super Admin sessions are free and stop automatically after 24 hours">No time limit · free</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={engine} onValueChange={(value) => setEngine(value as "inswapper" | "joyai")} disabled={stream.active}>
+                    <SelectTrigger className="h-14 w-auto min-w-36" aria-label="AI engine"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="inswapper">InSwapper</SelectItem>
+                      <SelectItem value="joyai" disabled={!joyAiEndpoint}>JoyAI{!joyAiEndpoint ? " · Not configured" : ""}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="flex h-14 items-center rounded-md border border-input px-3 text-sm text-muted-foreground" title="Super Admin sessions are free and stop automatically after 24 hours">No time limit · free</span>
+                </div>
               ) : (
                 <Select value={String(sessionMinutes)} onValueChange={(v) => setSessionMinutes(Number(v))} disabled={stream.active}>
                   <SelectTrigger className="h-14 w-auto min-w-36" aria-label="Session length"><SelectValue /></SelectTrigger>
