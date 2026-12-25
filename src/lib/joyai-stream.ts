@@ -79,6 +79,7 @@ export function startJoyAiStream(opts: {
 
   function sendFrame() {
     if (!ready || ended || stopping || capturing || ws.readyState !== WebSocket.OPEN) return;
+    if (ws.bufferedAmount > 2 * 1024 * 1024) { opts.handlers.onSkip?.("JoyAI is still processing earlier camera frames."); return; }
     if (opts.video.readyState < 2 || opts.video.videoWidth <= 0 || opts.video.videoHeight <= 0) return;
     const next = fitFrameDimensions(opts.video.videoWidth, opts.video.videoHeight, quality);
     if (next.width !== canvas.width || next.height !== canvas.height) {
