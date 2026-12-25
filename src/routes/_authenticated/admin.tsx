@@ -272,7 +272,7 @@ function IntegrationKeysForm({ idPrefix, fields, has, visible, disabled }: {
       if (!res.ok) {
         if (res.reason === "storage_unavailable") toast.error("Secure key storage isn't ready yet.");
         else {
-          const details = [res.errorCode ? "database code " + res.errorCode : null, res.projectRef ? "Supabase project " + res.projectRef : null].filter(Boolean).join(" · ");
+          const details = [res.errorCode ? "database code " + res.errorCode : null, res.errorConstraint ? "constraint " + res.errorConstraint : null, res.errorTable ? "table " + res.errorTable : null, res.projectRef ? "Supabase project " + res.projectRef : null].filter(Boolean).join(" · ");
           toast.error(details ? "Save failed — " + details : "Couldn't save the keys. Try again.");
         }
         return;
