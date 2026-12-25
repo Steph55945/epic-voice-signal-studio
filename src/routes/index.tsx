@@ -127,7 +127,7 @@ function Studio() {
     if (camera.phase !== "active") { toast("Turn on your camera first", { description: "The AI engine transforms your live camera feed." }); return; }
     if (!faceWorkspace.selected) { toast("Choose a face first", { description: "Select a face image in the face library." }); return; }
     if (engine === "joyai" && !isSuperAdmin) { toast("JoyAI is restricted", { description: "Only the Super Admin can use this experimental engine." }); return; }
-    if (engine === "joyai" && !joyAiEndpoint) { toast("JoyAI is not configured", { description: "The app needs its VITE_JOYAI_WS_URL setting before JoyAI can connect." }); return; }
+    if (engine === "joyai" && !joyAiEndpoint) { toast("JoyAI is not configured", { description: "Add the JoyAI WebSocket URL in Super Admin → Integrations." }); return; }
     outputPipeline.current?.reset();
     setHasFrames(false);
     void (stream.phase === "paused" ? stream.resume : stream.start)({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes, engine });
