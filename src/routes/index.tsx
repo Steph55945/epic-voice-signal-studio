@@ -226,7 +226,7 @@ function Studio() {
                       <SelectItem value="joyai" disabled={!joyAiEndpoint}>JoyAI{!joyAiEndpoint ? " · Not configured" : ""}</SelectItem>
                     </SelectContent>
                   </Select>
-                  <span className="flex h-14 items-center rounded-md border border-input px-3 text-sm text-muted-foreground" title="Super Admin sessions are free and stop automatically after 24 hours">No time limit · free</span>
+                  <span className="flex h-14 items-center rounded-md border border-input px-3 text-sm text-muted-foreground" title={engine === "joyai" ? "JoyAI runs outside Epic Yo credit billing; GPU provider charges still apply." : "Super Admin sessions do not use Epic Yo credits."}>{engine === "joyai" ? "JoyAI · GPU costs apply" : "No time limit · no app credits"}</span>
                 </div>
               ) : (
                 <Select value={String(sessionMinutes)} onValueChange={(v) => setSessionMinutes(Number(v))} disabled={stream.active}>
