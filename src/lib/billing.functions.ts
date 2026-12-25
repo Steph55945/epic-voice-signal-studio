@@ -101,7 +101,7 @@ export const getIntegrationStatus = createServerFn({ method: "GET" })
     };
   });
 
-export type SaveIntegrationResult = { ok: true; saved: IntegrationKey[] } | { ok: false; reason: "storage_unavailable" | "save_failed"; projectRef?: string; errorCode?: string };
+export type SaveIntegrationResult = { ok: true; saved: IntegrationKey[] } | { ok: false; reason: "storage_unavailable" | "save_failed"; projectRef?: string; errorCode?: string; errorConstraint?: string; errorTable?: string };
 
 /** Super Admin only: encrypts and stores GPU keys. Blank fields are not sent, so saved values are kept. */
 export const saveIntegrationKeys = createServerFn({ method: "POST" })
@@ -126,11 +126,16 @@ export const saveIntegrationKeys = createServerFn({ method: "POST" })
       console.error("[integrations] save failed", e);
       const projectRef = process.env["SUPABASE_URL"]?.match(/^https?:\/\/([^.]+)/)?.[1];
       const errorCode = typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : undefined;
+      const errorMessage = e instanceof Error ? e.message : "";
+      const errorConstraint = errorMessage.match(/constraint "([^"]+)"/i)?.[1];
+      const errorTable = errorMessage.match(/relation "([^"]+)"/i)?.[1];
       return {
         ok: false,
         reason: e instanceof Error && e.message === "storage_unavailable" ? "storage_unavailable" : "save_failed",
         ...(projectRef ? { projectRef } : {}),
         ...(errorCode ? { errorCode } : {}),
+        ...(errorConstraint ? { errorConstraint } : {}),
+        ...(errorTable ? { errorTable } : {}),
       };
     }
   });
