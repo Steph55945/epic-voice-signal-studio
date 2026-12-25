@@ -189,6 +189,7 @@ function Overview() {
       label: realtimeReady ? "Keys saved" : "Pending",
       form: <IntegrationKeysForm idPrefix="pod" fields={["RUNPOD_POD_ID", "GPU_STREAM_SECRET"]} has={has} visible={keys?.visible} disabled={!keys} />,
     },
+    { name: "JoyAI video engine", detail: has?.JOYAI_WS_URL ? "Separate JoyAI endpoint saved. InSwapper settings remain unchanged." : "Add the JoyAI Pod WebSocket address when its service is ready. This does not start the Pod.", tone: has?.JOYAI_WS_URL ? "working" : "awaiting", label: has?.JOYAI_WS_URL ? "Endpoint saved" : "Awaiting endpoint", form: <IntegrationKeysForm idPrefix="joyai" fields={["JOYAI_WS_URL"]} has={has} visible={keys?.visible} disabled={!keys} /> },
     { name: "OBS live sessions", detail: "Job type reserved for streamed sessions; needs the GPU worker and desktop companion.", tone: "awaiting", label: "Pending" },
   ];
 
@@ -237,6 +238,7 @@ const FIELD_META: Record<IntegrationKey, { label: string; hint: string; secret: 
   GPU_STREAM_SECRET: { label: "GPU Stream Secret", hint: "At least 32 characters, same as on the Pod", secret: true },
   RUNPOD_ENDPOINT_ID: { label: "Endpoint ID", hint: "Serverless endpoint ID", secret: false },
   RUNPOD_WEBHOOK_SECRET: { label: "Webhook Secret", hint: "At least 16 characters", secret: true },
+  JOYAI_WS_URL: { label: "JoyAI WebSocket URL", hint: "wss://<joyai-pod>-8080.proxy.runpod.net/ws", secret: false },
 };
 
 /** Saves GPU keys encrypted on the server. Blank fields keep what is already saved; secrets are never shown back. */

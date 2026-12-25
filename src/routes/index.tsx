@@ -25,8 +25,10 @@ import { VideoOutputPipeline } from "@/lib/video-output";
 import { useSession } from "@/lib/session-store";
 import { useGpuStream } from "@/hooks/use-gpu-stream";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { creditsForMinutes } from "@/lib/credits";
 import { accountQuery } from "@/lib/account-queries";
+import { getIntegrationStatus } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -71,10 +73,15 @@ function Studio() {
   // Display only: the server re-checks the Super Admin role before skipping the credit hold.
   const { data: account } = useQuery({ ...accountQuery(session?.user.id ?? ""), enabled: !!session });
   const isSuperAdmin = !!account?.isSuperAdmin;
+  const getIntegrations = useServerFn(getIntegrationStatus);
+  const { data: integrationStatus } = useQuery({ queryKey: ["admin", "integrations"], queryFn: () => getIntegrations(), enabled: isSuperAdmin });
+  const joyAiEndpoint = integrationStatus?.visible?.JOYAI_WS_URL ?? "";
+  const [engine, setEngine] = useState<"inswapper" | "joyai">("inswapper");
   const [hasFrames, setHasFrames] = useState(false);
   const stream = useGpuStream({
     videoRef,
     signedIn: !!session,
+    joyAiEndpoint,
     onFrame: (bmp) => {
       if (outputPipeline.current?.receiveFrame(bmp, bmp.width, bmp.height)) setHasFrames(true);
       bmp.close();
@@ -119,9 +126,11 @@ function Studio() {
     if (!session) { toast("Sign in to go live", { description: "Live AI sessions use credits from your account.", action: { label: "Sign in", onClick: () => { void navigate({ to: "/auth" }); } } }); return; }
     if (camera.phase !== "active") { toast("Turn on your camera first", { description: "The AI engine transforms your live camera feed." }); return; }
     if (!faceWorkspace.selected) { toast("Choose a face first", { description: "Select a face image in the face library." }); return; }
+    if (engine === "joyai" && !isSuperAdmin) { toast("JoyAI is restricted", { description: "Only the Super Admin can use this experimental engine." }); return; }
+    if (engine === "joyai" && !joyAiEndpoint) { toast("JoyAI is not configured", { description: "Add the JoyAI WebSocket URL in Super Admin → Integrations." }); return; }
     outputPipeline.current?.reset();
     setHasFrames(false);
-    void (stream.phase === "paused" ? stream.resume : stream.start)({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
+    void (stream.phase === "paused" ? stream.resume : stream.start)({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes, engine });
   }
   function goLive() { if (stream.active) stream.stop(); else startTransformation(); }
   useEffect(() => {
@@ -133,7 +142,7 @@ function Studio() {
     if (!session || !camOn || !faceWorkspace.selected) return;
     outputPipeline.current?.reset();
     setHasFrames(false);
-    stream.restart({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
+    stream.restart({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes, engine });
   }
   function popOut() { toast("OBS output awaits integration", { description: "No transformed video is available to send to OBS yet." }); }
 
@@ -214,7 +223,16 @@ function Studio() {
                 <GoLiveIcon className={cn(streamBusy && "animate-spin motion-reduce:animate-none")} /> {goLiveLabel}
               </Button>
               {isSuperAdmin ? (
-                <span className="flex h-14 items-center rounded-md border border-input px-3 text-sm text-muted-foreground" title="Super Admin sessions are free and stop automatically after 24 hours">No time limit · free</span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Select value={engine} onValueChange={(value) => setEngine(value as "inswapper" | "joyai")} disabled={stream.active}>
+                    <SelectTrigger className="h-14 w-auto min-w-36" aria-label="AI engine"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="inswapper">InSwapper</SelectItem>
+                      <SelectItem value="joyai" disabled={!joyAiEndpoint}>JoyAI{!joyAiEndpoint ? " · Not configured" : ""}</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <span className="flex h-14 items-center rounded-md border border-input px-3 text-sm text-muted-foreground" title={engine === "joyai" ? "JoyAI runs outside Epic Yo credit billing; GPU provider charges still apply." : "Super Admin sessions do not use Epic Yo credits."}>{engine === "joyai" ? "JoyAI · GPU costs apply" : "No time limit · no app credits"}</span>
+                </div>
               ) : (
                 <Select value={String(sessionMinutes)} onValueChange={(v) => setSessionMinutes(Number(v))} disabled={stream.active}>
                   <SelectTrigger className="h-14 w-auto min-w-36" aria-label="Session length"><SelectValue /></SelectTrigger>
@@ -295,7 +313,7 @@ function Studio() {
             </TabsList>
 
             <TabsContent value="ai" className="px-5 pb-5">
-              <TransformationControls workspace={faceWorkspace} liveSession={stream} onStart={startTransformation} onPause={stream.pause} onResume={startTransformation} onRestart={restartWithSelectedFace} onStop={stream.stop} />
+              <TransformationControls workspace={faceWorkspace} liveSession={stream} engine={engine} onStart={startTransformation} onPause={stream.pause} onResume={startTransformation} onRestart={restartWithSelectedFace} onStop={stream.stop} />
             </TabsContent>
 
             <TabsContent value="camera" className="space-y-6 px-5 pb-5">

@@ -106,8 +106,9 @@ export function FaceLibrary({ workspace, cameraOn, liveSession }: { workspace: F
   );
 }
 
-export function TransformationControls({ workspace, liveSession, onStart, onPause, onResume, onRestart, onStop }: { workspace: FaceWorkspaceState; liveSession?: FaceLiveSession; onStart?: () => void; onPause?: () => void; onResume?: () => void; onRestart?: () => void; onStop?: () => void }) {
+export function TransformationControls({ workspace, liveSession, onStart, onPause, onResume, onRestart, onStop, engine = "inswapper" }: { workspace: FaceWorkspaceState; liveSession?: FaceLiveSession; onStart?: () => void; onPause?: () => void; onResume?: () => void; onRestart?: () => void; onStop?: () => void; engine?: "inswapper" | "joyai" }) {
   const { settings } = workspace;
+  const joyAiMode = engine === "joyai";
   const live = liveSession?.phase === "live";
   const paused = liveSession?.phase === "paused";
   const connected = !!liveSession?.activeFace;
@@ -135,18 +136,18 @@ export function TransformationControls({ workspace, liveSession, onStart, onPaus
       {([["strength", "Transformation strength"], ["blending", "Blending"]] as const).map(([key, label]) => (
         <div key={key}>
           <div className="mb-3 flex justify-between gap-2"><Label htmlFor={`face-${key}`} className="text-xs">{label}</Label><span className="text-xs tabular-nums text-muted-foreground">{settings[key]}%</span></div>
-          <Slider disabled={key === "blending" && !liveSession?.blendingSupported} id={`face-${key}`} aria-label={label} value={[settings[key]]} min={0} max={100} step={1} onValueChange={(value) => workspace.updateSettings({ [key]: value[0] ?? 0 })} />
+          <Slider disabled={joyAiMode || (key === "blending" && !liveSession?.blendingSupported)} id={`face-${key}`} aria-label={label} value={[settings[key]]} min={0} max={100} step={1} onValueChange={(value) => workspace.updateSettings({ [key]: value[0] ?? 0 })} />
         </div>
       ))}
       <div>
         <Label htmlFor="face-quality" className="mb-2 block text-xs">Quality</Label>
-        <Select value={settings.quality} onValueChange={(value) => workspace.updateSettings({ quality: value as Quality })}>
+        <Select value={settings.quality} onValueChange={(value) => workspace.updateSettings({ quality: value as Quality })} disabled={joyAiMode}>
           <SelectTrigger id="face-quality" className="w-full"><SelectValue /></SelectTrigger>
           <SelectContent>{(Object.keys(QUALITY_PRESETS) as Quality[]).map((quality) => <SelectItem key={quality} value={quality}>{QUALITY_PRESETS[quality].label}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div className="flex items-center justify-between gap-3"><Label htmlFor="preserve-expression" className="text-xs">Preserve expression</Label><Switch disabled id="preserve-expression" checked={settings.preserveExpression} onCheckedChange={(preserveExpression) => workspace.updateSettings({ preserveExpression })} /></div>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">Preserve expression is unavailable. {!liveSession?.blendingSupported && "Blending is unavailable until the connected worker reports support."}</p>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">{joyAiMode ? "JoyAI is reference-guided video editing, not a face-only swap guarantee. Strength, blending and live quality controls are unavailable." : <>Preserve expression is unavailable. {!liveSession?.blendingSupported && "Blending is unavailable until the connected worker reports support."}</>}</p>
       <div className="border-t border-border pt-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><p className="panel-label">Processing status</p><span role="status" className={cn("text-xs", live && !faceChanged ? "text-success" : "text-warning")}>{status}</span></div>
         <p className="mb-4 text-xs text-muted-foreground">
