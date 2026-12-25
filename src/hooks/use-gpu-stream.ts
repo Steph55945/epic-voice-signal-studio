@@ -107,7 +107,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
               setBlendingSupported(supported);
               setSettingsPhase("idle");
               setStartedAt(Date.now());
-              setNotice("JoyAI reference-guided mode · Strength and blending controls are not supported.");
+              setNotice("JoyAI reference-guided video editing · It may change more than the face; strength and blending controls are unavailable.");
             },
             onFrame: (bmp) => { if (!mounted.current || stopRequested.current) { bmp.close(); return; } onFrameRef.current(bmp); counts.current.frames++; setPhase("live"); },
             onSkip: () => { counts.current.skipped++; },
