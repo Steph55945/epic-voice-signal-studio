@@ -2,13 +2,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { reconcileStreamSessions, startStreamSession, type StartStreamResult } from "@/lib/gpu.functions";
 import { startGpuStream, type Quality, type StreamEndReason } from "@/lib/gpu-stream";
+import { startJoyAiStream } from "@/lib/joyai-stream";
 import { isOwnMediaPath } from "@/lib/job-media";
 import type { FaceAsset, TransformationSettings } from "@/lib/face-transformation";
 
 export type GpuStreamPhase = "idle" | "preparing" | "connecting" | "live" | "paused" | "stopping" | "error";
 export type GpuStreamStats = { sentFps: number; recvFps: number; latencyMs: number | null };
 export type SettingsSyncPhase = "idle" | "sending" | "applied" | "error";
-export type StartStreamArgs = { face: FaceAsset; userId: string; settings: TransformationSettings; quality: Quality; minutes: number };
+export type StartStreamArgs = { face: FaceAsset; userId: string; settings: TransformationSettings; quality: Quality; minutes: number; engine?: "inswapper" | "joyai" };
 
 const SETTINGS_ACK_TIMEOUT_MS = 4000;
 
@@ -33,7 +34,7 @@ const END_MESSAGES: Partial<Record<StreamEndReason, string>> = {
  * (startStreamSession) and runs the WebSocket client. Frames are handed to onFrame only when the engine
  * returns them; nothing here ever substitutes camera frames for AI output.
  */
-export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement | null>; onFrame: (bmp: ImageBitmap) => void; signedIn: boolean }) {
+export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement | null>; onFrame: (bmp: ImageBitmap) => void; signedIn: boolean; joyAiEndpoint?: string }) {
   const [phase, setPhase] = useState<GpuStreamPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -92,6 +93,46 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     setSettingsPhase("idle");
     setPhase("preparing");
     try {
+      if (args.engine === "joyai") {
+        if (!opts.joyAiEndpoint) throw new Error("JoyAI is not configured yet. Add VITE_JOYAI_WS_URL to the app environment.");
+        handle.current = startJoyAiStream({
+          endpoint: opts.joyAiEndpoint,
+          faceImageUrl: args.face.url,
+          quality: args.quality,
+          video,
+          handlers: {
+            onReady: ({ blendingSupported: supported }) => {
+              if (!mounted.current) return;
+              setActiveFace(args.face);
+              setBlendingSupported(supported);
+              setSettingsPhase("idle");
+              setStartedAt(Date.now());
+              setNotice("JoyAI reference-guided mode · Strength and blending controls are not supported.");
+            },
+            onFrame: (bmp) => { if (!mounted.current || stopRequested.current) { bmp.close(); return; } onFrameRef.current(bmp); counts.current.frames++; setPhase("live"); },
+            onSkip: () => { counts.current.skipped++; },
+            onError: (msg) => { if (mounted.current) setError(msg); },
+            onStats: (s) => { if (!mounted.current) return; setStats(s); setFramesReceived(counts.current.frames); setSkipped(counts.current.skipped); },
+            onEnded: (reason) => {
+              handle.current = null;
+              if (!mounted.current) return;
+              setStartedAt(null);
+              setActiveFace(null);
+              setStats({ sentFps: 0, recvFps: 0, latencyMs: null });
+              const restart = pendingRestart.current;
+              pendingRestart.current = null;
+              if (reason === "error") { setPhase("error"); return; }
+              setNotice(reason === "time_limit" ? "JoyAI closed the idle session." : null);
+              const paused = pauseRequested.current && reason === "stopped";
+              pauseRequested.current = false;
+              setPhase(paused ? "paused" : "idle");
+              if (restart && reason === "stopped") void startRef.current?.(restart);
+            },
+          },
+        });
+        if (!mounted.current || stopRequested.current) handle.current.stop();
+        return;
+      }
       const facePath = args.face.storagePath;
       const res = await startFn({ data: {
         estimatedMinutes: args.minutes,
