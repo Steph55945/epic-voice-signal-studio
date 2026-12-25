@@ -28,11 +28,7 @@ npm run dev
 
 ## JoyAI endpoint configuration
 
-JoyAI is optional and remains separate from the default InSwapper engine. Configure its WebSocket URL with the build-time environment variable `VITE_JOYAI_WS_URL`:
-
-```env
-VITE_JOYAI_WS_URL=wss://YOUR_RUNPOD_POD_ID-8080.proxy.runpod.net/ws
-```
+JoyAI is optional and remains separate from the default InSwapper engine. A Super Admin saves its secure WebSocket URL in Admin → Integrations. This endpoint is stored encrypted with the other integration settings and is retrieved only for Super Admin sessions. It does not start or power on the RunPod Pod.
 
 Replace `YOUR_RUNPOD_POD_ID` with the Pod ID for the JoyAI Pod you want to use. To switch Pods, change this environment variable in the app's build/deployment environment and rebuild/redeploy the web app. No source-code edit is needed. The JoyAI Pod must expose HTTP service port `8080`; the Pod must be running for the WebSocket connection to work. Keep the `/ws` path and use `wss://`.
 
