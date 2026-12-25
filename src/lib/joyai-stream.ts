@@ -39,7 +39,8 @@ export function startJoyAiStream(opts: {
   let ended = false;
   let stopping = false;
   let ready = false;
-  let awaitingOutput = false;
+  let capturing = false;
+  let sequence = 0;
   let sent = 0;
   let received = 0;
   let latencyMs: number | null = null;
@@ -77,7 +78,7 @@ export function startJoyAiStream(opts: {
   }
 
   function sendFrame() {
-    if (!ready || ended || stopping || awaitingOutput || ws.readyState !== WebSocket.OPEN) return;
+    if (!ready || ended || stopping || capturing || ws.readyState !== WebSocket.OPEN) return;
     if (opts.video.readyState < 2 || opts.video.videoWidth <= 0 || opts.video.videoHeight <= 0) return;
     const next = fitFrameDimensions(opts.video.videoWidth, opts.video.videoHeight, quality);
     if (next.width !== canvas.width || next.height !== canvas.height) {
@@ -86,12 +87,13 @@ export function startJoyAiStream(opts: {
       dimensions = next;
     }
     ctx.drawImage(opts.video, 0, 0, canvas.width, canvas.height);
+    capturing = true;
     canvas.toBlob((blob) => {
-      if (!blob || ended || stopping || ws.readyState !== WebSocket.OPEN || awaitingOutput) return;
-      ws.send(JSON.stringify({ type: "frame_meta", width: canvas.width, height: canvas.height, timestamp: Date.now() }));
+      capturing = false;
+      if (!blob || ended || stopping || ws.readyState !== WebSocket.OPEN) return;
+      const capturedAt = Date.now();
+      ws.send(JSON.stringify({ type: "frame_meta", seq: ++sequence, t_capture_ms: capturedAt }));
       ws.send(blob);
-      awaitingOutput = true;
-      expectedOutput = true;
       lastSentAt = performance.now();
       sent++;
     }, "image/jpeg", preset.jpeg);
@@ -161,9 +163,13 @@ export function startJoyAiStream(opts: {
         case "stopped":
           finish("stopped");
           break;
-        case "queue_status":
+        case "queue_position":
+          break;
+        case "chunk_start":
+          break;
         case "session_timeout":
-          if (message.type === "session_timeout") finish("time_limit");
+          opts.handlers.onError(typeof message.message === "string" ? message.message : "JoyAI released the idle session.");
+          finish("time_limit");
           break;
       }
       return;
@@ -171,7 +177,6 @@ export function startJoyAiStream(opts: {
 
     if (!expectedOutput || ended || stopping) return;
     expectedOutput = false;
-    awaitingOutput = false;
     try {
       const bitmap = await createImageBitmap(event.data as Blob);
       if (ended || stopping) { bitmap.close(); return; }
