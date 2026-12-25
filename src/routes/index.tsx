@@ -137,7 +137,7 @@ function Studio() {
     if (!session || !camOn || !faceWorkspace.selected) return;
     outputPipeline.current?.reset();
     setHasFrames(false);
-    stream.restart({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes });
+    stream.restart({ face: faceWorkspace.selected, userId: session.user.id, settings: faceWorkspace.settings, quality: faceWorkspace.settings.quality, minutes: sessionMinutes, engine });
   }
   function popOut() { toast("OBS output awaits integration", { description: "No transformed video is available to send to OBS yet." }); }
 
