@@ -15,11 +15,12 @@ export const INTEGRATION_KEYS = [
   "GPU_STREAM_SECRET",
   "RUNPOD_ENDPOINT_ID",
   "RUNPOD_WEBHOOK_SECRET",
+  "JOYAI_WS_URL",
 ] as const;
 export type IntegrationKey = (typeof INTEGRATION_KEYS)[number];
 
 /** Keys whose values may be shown back to a Super Admin (IDs and the public URL, never credentials). */
-export const VISIBLE_KEYS: readonly IntegrationKey[] = ["RUNPOD_POD_ID", "GPU_STREAM_URL", "RUNPOD_ENDPOINT_ID"];
+export const VISIBLE_KEYS: readonly IntegrationKey[] = ["RUNPOD_POD_ID", "GPU_STREAM_URL", "RUNPOD_ENDPOINT_ID", "JOYAI_WS_URL"];
 
 const token = (min: number, max: number) => z.string().min(min).max(max).regex(/^\S+$/, "No spaces allowed");
 
@@ -30,6 +31,7 @@ export const integrationValueSchemas: Record<IntegrationKey, z.ZodType<string>> 
   GPU_STREAM_SECRET: token(GPU_STREAM_SECRET_MIN, 256),
   RUNPOD_ENDPOINT_ID: z.string().regex(/^[A-Za-z0-9-]{4,64}$/, "Letters, numbers and dashes only"),
   RUNPOD_WEBHOOK_SECRET: token(16, 256),
+  JOYAI_WS_URL: z.string().max(300).regex(/^wss:\/\/[A-Za-z0-9.-]+(:\\d+)?\/ws\/?$/, "Must be a secure WebSocket URL ending in /ws"),
 };
 
 /** Only the keys being changed are sent; blank fields mean "keep the saved value". */
