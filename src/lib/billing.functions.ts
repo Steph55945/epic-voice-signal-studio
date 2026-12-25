@@ -112,19 +112,12 @@ export const saveIntegrationKeys = createServerFn({ method: "POST" })
     if (!isAdmin) throw new Error("not_authorized");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { saveIntegrationValues } = await import("./integration-config.server");
+    let saved: IntegrationKey[];
     try {
-      const saved = await saveIntegrationValues(supabaseAdmin, context.userId, data);
-      await supabaseAdmin.from("audit_logs").insert({
-        actor_id: context.userId,
-        action: "integrations.update",
-        target_type: "integration",
-        target_id: "runpod",
-        details: { keys: saved },
-      });
-      return { ok: true, saved };
+      saved = await saveIntegrationValues(supabaseAdmin, context.userId, data);
     } catch (e) {
       console.error("[integrations] save failed", e);
-      const projectRef = process.env["SUPABASE_URL"]?.match(/^https?:\/\/([^.]+)/)?.[1];
+      const projectRef = process.env["SUPABASE_URL"]?.match(/^https?:\\/\\/([^.]+)/)?.[1];
       const errorCode = typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : undefined;
       return {
         ok: false,
@@ -133,4 +126,19 @@ export const saveIntegrationKeys = createServerFn({ method: "POST" })
         ...(errorCode ? { errorCode } : {}),
       };
     }
+
+    // Audit logging is secondary: it must not make a successfully saved integration look failed.
+    try {
+      const { error: auditError } = await supabaseAdmin.from("audit_logs").insert({
+        actor_id: context.userId,
+        action: "integrations.update",
+        target_type: "integration",
+        target_id: "runpod",
+        details: { keys: saved },
+      });
+      if (auditError) console.error("[integrations] audit log failed after successful save", auditError);
+    } catch (auditError) {
+      console.error("[integrations] audit log failed after successful save", auditError);
+    }
+    return { ok: true, saved };
   });
