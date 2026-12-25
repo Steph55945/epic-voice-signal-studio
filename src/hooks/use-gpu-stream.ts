@@ -207,7 +207,7 @@ export function useGpuStream(opts: { videoRef: React.RefObject<HTMLVideoElement 
     } finally {
       busy.current = false;
     }
-  }, [opts.videoRef, opts.signedIn, startFn, reconcileFn]);
+  }, [opts.videoRef, opts.signedIn, opts.joyAiEndpoint, startFn, reconcileFn]);
   startRef.current = start;
 
   const stop = useCallback(() => {
