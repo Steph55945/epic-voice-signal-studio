@@ -25,8 +25,10 @@ import { VideoOutputPipeline } from "@/lib/video-output";
 import { useSession } from "@/lib/session-store";
 import { useGpuStream } from "@/hooks/use-gpu-stream";
 import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { creditsForMinutes } from "@/lib/credits";
 import { accountQuery } from "@/lib/account-queries";
+import { getIntegrationStatus } from "@/lib/billing.functions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -71,7 +73,9 @@ function Studio() {
   // Display only: the server re-checks the Super Admin role before skipping the credit hold.
   const { data: account } = useQuery({ ...accountQuery(session?.user.id ?? ""), enabled: !!session });
   const isSuperAdmin = !!account?.isSuperAdmin;
-  const joyAiEndpoint = import.meta.env.VITE_JOYAI_WS_URL ?? "";
+  const getIntegrations = useServerFn(getIntegrationStatus);
+  const { data: integrationStatus } = useQuery({ queryKey: ["admin", "integrations"], queryFn: () => getIntegrations(), enabled: isSuperAdmin });
+  const joyAiEndpoint = integrationStatus?.visible?.JOYAI_WS_URL ?? "";
   const [engine, setEngine] = useState<"inswapper" | "joyai">("inswapper");
   const [hasFrames, setHasFrames] = useState(false);
   const stream = useGpuStream({
