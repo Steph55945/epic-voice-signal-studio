@@ -31,7 +31,7 @@ export const integrationValueSchemas: Record<IntegrationKey, z.ZodType<string>> 
   GPU_STREAM_SECRET: token(GPU_STREAM_SECRET_MIN, 256),
   RUNPOD_ENDPOINT_ID: z.string().regex(/^[A-Za-z0-9-]{4,64}$/, "Letters, numbers and dashes only"),
   RUNPOD_WEBHOOK_SECRET: token(16, 256),
-  JOYAI_WS_URL: z.string().max(300).regex(/^wss:\/\/[A-Za-z0-9.-]+(:\\d+)?\/ws\/?$/, "Must be a secure WebSocket URL ending in /ws"),
+  JOYAI_WS_URL: z.string().max(300).regex(/^wss:\/\/[A-Za-z0-9.-]+(:\d+)?\/ws\/?$/, "Must be a secure WebSocket URL ending in /ws"),
 };
 
 /** Only the keys being changed are sent; blank fields mean "keep the saved value". */
