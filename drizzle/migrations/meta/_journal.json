@@ -50,6 +50,13 @@
       "when": 1795413410977,
       "tag": "0006_epic_yo_apply_imported_schema",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798214016025,
+      "tag": "0007_allow_joyai_integration_key",
+      "breakpoints": true
     }
   ]
 }
