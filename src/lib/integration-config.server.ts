@@ -74,15 +74,21 @@ export async function integrationValues(): Promise<Record<IntegrationKey, string
 export async function saveIntegrationValues(admin: AdminClient, actorId: string, values: Partial<Record<IntegrationKey, string | undefined>>): Promise<IntegrationKey[]> {
   const key = await aesKey();
   if (!key) throw new Error("storage_unavailable");
-  const names = INTEGRATION_KEYS.filter((k) => values[k]);
+  // If a value exactly matches a project secret, keep it in the runtime secret store
+  // instead of attempting a duplicate database write. This also lets JOYAI_WS_URL work
+  // while an older production CHECK constraint is waiting for its migration.
+  const requested = INTEGRATION_KEYS.filter((k) => values[k]);
+  const names = requested.filter((k) => values[k] !== process.env[k]);
   const rows = await Promise.all(names.map(async (name) => ({
     name,
     ciphertext: await encrypt(key, name, values[name]!),
     updated_by: actorId,
     updated_at: new Date().toISOString(),
   })));
-  const { error } = await admin.from("integration_secrets").upsert(rows, { onConflict: "name" });
-  if (error) throw error;
+  if (rows.length > 0) {
+    const { error } = await admin.from("integration_secrets").upsert(rows, { onConflict: "name" });
+    if (error) throw error;
+  }
   cache = null;
-  return names;
+  return requested;
 }
