@@ -20,21 +20,22 @@ export type Database = {
           key: string
           updated_at: string
           updated_by: string | null
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           description?: string | null
           key: string
           updated_at?: string
           updated_by?: string | null
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           description?: string | null
           key?: string
           updated_at?: string
           updated_by?: string | null
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -43,16 +44,17 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           id: string
           target_id: string | null
           target_type: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_id?: string | null
           target_type?: string | null
@@ -61,7 +63,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           id?: string
           target_id?: string | null
           target_type?: string | null
@@ -77,6 +79,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           lifetime_purchased?: number
@@ -116,6 +119,7 @@ export type Database = {
           type: Database["public"]["Enums"]["credit_tx_type"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           balance_after: number
@@ -171,6 +175,7 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
+        ComputedFields: never
         Insert: {
           ciphertext: string
           name: string
@@ -203,6 +208,7 @@ export type Database = {
           user_id: string
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           amount_minor: number
           channel?: string | null
@@ -267,6 +273,7 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           credits: number
@@ -302,7 +309,7 @@ export type Database = {
           error: string | null
           estimated_minutes: number
           id: string
-          input: Json
+          input: NonNullable<Json>
           kind: Database["public"]["Enums"]["job_kind"]
           output: Json | null
           provider: string
@@ -314,6 +321,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           actual_seconds?: number | null
           charged_credits?: number
@@ -322,7 +330,7 @@ export type Database = {
           error?: string | null
           estimated_minutes: number
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           kind: Database["public"]["Enums"]["job_kind"]
           output?: Json | null
           provider?: string
@@ -342,7 +350,7 @@ export type Database = {
           error?: string | null
           estimated_minutes?: number
           id?: string
-          input?: Json
+          input?: NonNullable<Json>
           kind?: Database["public"]["Enums"]["job_kind"]
           output?: Json | null
           provider?: string
@@ -376,6 +384,7 @@ export type Database = {
           status: Database["public"]["Enums"]["account_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           country?: string | null
@@ -407,6 +416,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string

@@ -57,6 +57,13 @@
       "when": 1798214016025,
       "tag": "0007_allow_joyai_integration_key",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798772090409,
+      "tag": "0008_verify_joyai_integration_constraint",
+      "breakpoints": true
     }
   ]
 }
