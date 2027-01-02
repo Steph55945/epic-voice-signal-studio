@@ -117,7 +117,7 @@ export const saveIntegrationKeys = createServerFn({ method: "POST" })
       saved = await saveIntegrationValues(supabaseAdmin, context.userId, data);
     } catch (e) {
       console.error("[integrations] save failed", e);
-      const projectRef = process.env["SUPABASE_URL"]?.match(/^https?:\\/\\/([^.]+)/)?.[1];
+      const projectRef = process.env["SUPABASE_URL"]?.match(/^https?:\/\/([^.]+)/)?.[1];
       const errorCode = typeof e === "object" && e !== null && "code" in e && typeof e.code === "string" ? e.code : undefined;
       return {
         ok: false,

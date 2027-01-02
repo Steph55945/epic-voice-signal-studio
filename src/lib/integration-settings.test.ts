@@ -23,4 +23,10 @@ describe("GPU integration keys", () => {
     expect(saveIntegrationInput.safeParse({ GPU_STREAM_URL: "https://x.proxy.runpod.net/ws" }).success).toBe(false);
     expect(saveIntegrationInput.safeParse({ GPU_STREAM_URL: "wss://abc-8765.proxy.runpod.net/ws" }).success).toBe(true);
   });
+
+  it("requires the JoyAI endpoint to use a secure WebSocket /ws route", () => {
+    expect(saveIntegrationInput.safeParse({ JOYAI_WS_URL: "wss://joyai.example:8080/ws" }).success).toBe(true);
+    expect(saveIntegrationInput.safeParse({ JOYAI_WS_URL: "wss://joyai.example:8080" }).success).toBe(false);
+    expect(saveIntegrationInput.safeParse({ JOYAI_WS_URL: "https://joyai.example:8080/ws" }).success).toBe(false);
+  });
 });

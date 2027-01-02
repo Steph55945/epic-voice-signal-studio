@@ -55,8 +55,9 @@ export function startJoyAiStream(opts: {
   const canvas = document.createElement("canvas");
   canvas.width = dimensions.width;
   canvas.height = dimensions.height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("Camera frame capture is unavailable in this browser.");
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("Camera frame capture is unavailable in this browser.");
+  const ctx: CanvasRenderingContext2D = context;
 
   const ws = new WebSocket(opts.endpoint);
   ws.binaryType = "blob";
@@ -134,7 +135,7 @@ export function startJoyAiStream(opts: {
     if (typeof event.data === "string") {
       let message: Record<string, unknown>;
       try { message = JSON.parse(event.data) as Record<string, unknown>; } catch { return; }
-      switch (message.type) {
+      switch (message["type"]) {
         case "session_granted":
           try { await beginSession(); }
           catch (error) {
@@ -145,7 +146,8 @@ export function startJoyAiStream(opts: {
         case "started":
           if (ended || stopping || ready) return;
           ready = true;
-          clearTimeout(startTimer);
+          if (startTimer !== null) clearTimeout(startTimer);
+          startTimer = null;
           opts.handlers.onReady({ blendingSupported: false });
           frameTimer = setInterval(sendFrame, 1000 / preset.fps);
           statsTimer = setInterval(() => {
@@ -158,7 +160,7 @@ export function startJoyAiStream(opts: {
           expectedOutput = true;
           break;
         case "error":
-          opts.handlers.onError(typeof message.message === "string" ? message.message.slice(0, 200) : "JoyAI processing failed.");
+          opts.handlers.onError(typeof message["message"] === "string" ? message["message"].slice(0, 200) : "JoyAI processing failed.");
           finish("error");
           break;
         case "stopped":
@@ -169,7 +171,7 @@ export function startJoyAiStream(opts: {
         case "chunk_start":
           break;
         case "session_timeout":
-          opts.handlers.onError(typeof message.message === "string" ? message.message : "JoyAI released the idle session.");
+          opts.handlers.onError(typeof message["message"] === "string" ? message["message"] : "JoyAI released the idle session.");
           finish("time_limit");
           break;
       }
